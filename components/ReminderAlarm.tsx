@@ -4,6 +4,8 @@ import { useEffect, useRef } from "react";
 import { CareSchedule, db, collection, onSnapshot, query, where } from "@/lib/firebase";
 import { getVietnamNow } from "@/lib/time";
 import { useRobotId } from "@/lib/robot-context";
+import { useRobotStatus } from "@/lib/use-robot-status";
+import { viaLte } from "@/lib/robot-status";
 
 // Chuong bao thuc that (khong can file audio) - tong hop bang Web Audio API,
 // kieu chuong cua 2 not "ding-dong" de nguoi dung phan biet duoc voi tieng thong bao thuong.
@@ -40,8 +42,16 @@ function playBellChime() {
 
 // Component nay duoc mount 1 lan duy nhat trong layout.tsx (ngang hang MobileHeader/BottomNav)
 // nen bao thuc chay xuyen suot toan app, khong phu thuoc dang o trang nao.
+//
+// Robot dang noi backend qua WiFi thi backend gui loi nhac cho robot va ROBOT doc (moi che do: dong hanh, hoc noi).
+// Ban cu luc nao cung reo chuong + doc to tren may dang mo app, nen may tinh / dien thoai canh robot noi chong len
+// robot. Nay chi bao bang thong bao; may chi reo + doc khi robot mat ket noi hoac chi con 4G (loi nhac khong toi duoc
+// robot - backend chi gui qua WebSocket WiFi).
 export default function ReminderAlarm() {
   const robotId = useRobotId();
+  const { status, connection } = useRobotStatus(robotId);
+  const robotSpeaksRef = useRef(false);
+  robotSpeaksRef.current = connection === "connected" && !viaLte(status);
   const schedulesRef = useRef<CareSchedule[]>([]);
   const firedThisMinuteRef = useRef<Set<string>>(new Set());
 
@@ -75,14 +85,21 @@ export default function ReminderAlarm() {
         const fireKey = `${sched.id}_${hhmm}`;
         if (firedThisMinuteRef.current.has(fireKey)) return;
         firedThisMinuteRef.current.add(fireKey);
+        const robotSpeaks = robotSpeaksRef.current;
 
-        // 1. Chuông báo thức thật (âm thanh, khác tiếng thông báo thường)
-        playBellChime();
-
-        // 2. Thông báo trực quan trên điện thoại
+        // 1. Thông báo trực quan trên điện thoại (luôn có)
         if ("Notification" in window && Notification.permission === "granted") {
-          new Notification(sched.title, { body: sched.voice_prompt_template, tag: fireKey });
+          new Notification(sched.title, {
+            body: robotSpeaks ? `Robot An đang nhắc: ${sched.voice_prompt_template}` : sched.voice_prompt_template,
+            tag: fireKey,
+          });
         }
+
+        // Robot đang online qua WiFi: robot đọc lời nhắc, máy này không phát tiếng chồng lên
+        if (robotSpeaks) return;
+
+        // 2. Chuông báo thức thật (âm thanh, khác tiếng thông báo thường)
+        playBellChime();
 
         // 3. Đọc to nội dung nhắc bằng giọng tiếng Việt
         if ("speechSynthesis" in window) {
