@@ -90,6 +90,10 @@ export default function MobileAlertsPage() {
         return "Phát hiện té ngã";
       case "FALL_UNANSWERED":
         return "Té ngã - không bấm hủy (đã nhắn SMS)";
+      case "FALL_ROBOT_SILENT":
+        return "Té ngã rồi mất liên lạc với robot (server đã báo Zalo)";
+      case "FALL_CANCELLED":
+        return "Té ngã - người dùng đã bấm hủy";
       case "SOS_BUTTON":
         return "Bấm nút SOS trên robot";
       case "VOICE_SOS":
