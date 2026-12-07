@@ -37,10 +37,13 @@ jobs:
           npm run build
           npx cap sync android
 
-      - name: Decode google-services.json (if configured in Secrets)
-        if: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON != '' }}
+      - name: Write google-services.json (if configured in Secrets)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}
         run: |
-          echo '${{ secrets.ANDROID_GOOGLE_SERVICES_JSON }}' > android/app/google-services.json
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          fi
 
       - name: Build Debug APK
         working-directory: android
