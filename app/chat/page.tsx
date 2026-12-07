@@ -57,6 +57,24 @@ interface Message {
   timestamp?: any;
 }
 
+// Phiên robot nói chuyện qua mic dài ra mãi: chỉ hiện các tin MỚI NHẤT.
+const MAX_SHOWN_MESSAGES = 100;
+
+function messageMillis(timestamp: any): number {
+  return typeof timestamp?.toMillis === "function" ? timestamp.toMillis() : Number.MAX_SAFE_INTEGER;
+}
+
+function greetingMessage(mode: "companion" | "speech_learning"): Message {
+  return {
+    id: "init_1",
+    sender: "bot",
+    text: mode === "companion"
+      ? "Dạ, cháu Kiến An chào Bác ạ! Bác có điều gì cần cháu An hỗ trợ sức khỏe hay nhắc lịch uống thuốc không ạ?"
+      : "Chào bé yêu! Hôm nay cùng Chú Kiến An học thêm nhiều từ mới thật vui nhé!",
+    time: "Vừa xong"
+  };
+}
+
 export default function MobileChatPage() {
   const robotId = useRobotId();
   const [user, setUser] = useState<FirebaseUser | null>(null);
@@ -73,6 +91,9 @@ export default function MobileChatPage() {
   const [showSidebar, setShowSidebar] = useState(false);
   const [sessions, setSessions] = useState<ChatSession[]>([]);
   const [currentSessionId, setCurrentSessionId] = useState<string>("");
+  // Tự chuyển sang phiên vừa cập nhật (robot vừa nói chuyện thì hiện ngay), trừ khi người dùng tự chọn một phiên
+  // cũ hoặc đang mở cuộc trò chuyện mới chưa gửi.
+  const followLatestRef = useRef(true);
   const [searchQuery, setSearchQuery] = useState("");
 
   const [messages, setMessages] = useState<Message[]>([]);
@@ -177,7 +198,7 @@ export default function MobileChatPage() {
         });
         setSessions(loadedSessions);
 
-        if (!currentSessionId && loadedSessions.length > 0) {
+        if (followLatestRef.current && loadedSessions.length > 0) {
           setCurrentSessionId(loadedSessions[0].id);
         }
       });
@@ -188,33 +209,28 @@ export default function MobileChatPage() {
 
   useEffect(() => {
     if (!currentSessionId) {
-      setMessages([
-        {
-          id: "init_1",
-          sender: "bot",
-          text: mode === "companion"
-            ? "Dạ, cháu Kiến An chào Bác ạ! Bác có điều gì cần cháu An hỗ trợ sức khỏe hay nhắc lịch uống thuốc không ạ?"
-            : "Chào bé yêu! Hôm nay cùng Chú Kiến An học thêm nhiều từ mới thật vui nhé!",
-          time: "Vừa xong"
-        }
-      ]);
+      setMessages([greetingMessage(mode)]);
       return;
     }
 
     try {
+      // Chỉ lọc bằng (==), sắp xếp ở máy: không cần thêm chỉ mục ghép chiều giảm dần. Bản cũ orderBy tăng dần +
+      // limit(50) chỉ lấy 50 tin ĐẦU của phiên, nên khi phiên robot dài quá 50 tin thì tin mới không bao giờ hiện.
       const q = query(
         collection(db, "chat_history"),
         where("robot_id", "==", robotId),
-        where("session_id", "==", currentSessionId),
-        orderBy("timestamp", "asc"),
-        limit(50)
+        where("session_id", "==", currentSessionId)
       );
 
       const unsubscribe = onSnapshot(q, (snapshot) => {
-        if (!snapshot.empty) {
+        if (snapshot.empty) {
+          // Phiên vừa tạo khi gửi tin: giữ tin đang chờ; phiên trống khác: không để lại tin của phiên trước
+          setMessages((prev) => prev.some((m) => m.session_id === currentSessionId) ? prev : [greetingMessage(mode)]);
+        } else {
           const loadedMsgs: Message[] = [];
           snapshot.forEach((docSnap) => {
-            const data = docSnap.data();
+            // Tin vừa ghi chưa có giờ máy chủ: dùng giờ ước tính để xếp đúng thứ tự
+            const data = docSnap.data({ serverTimestamps: "estimate" });
             const timeStr = data.timestamp?.toDate 
               ? data.timestamp.toDate().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })
               : "Vừa xong";
@@ -230,7 +246,8 @@ export default function MobileChatPage() {
               timestamp: data.timestamp
             });
           });
-          setMessages(loadedMsgs);
+          loadedMsgs.sort((a, b) => messageMillis(a.timestamp) - messageMillis(b.timestamp));
+          setMessages(loadedMsgs.slice(-MAX_SHOWN_MESSAGES));
         }
       });
 
@@ -239,6 +256,7 @@ export default function MobileChatPage() {
   }, [robotId, currentSessionId, mode]);
 
   const handleStartNewChat = () => {
+    followLatestRef.current = false; // giữ màn chat mới đang trống, không nhảy sang phiên robot vừa cập nhật
     setCurrentSessionId("");
     setMessages([
       {
@@ -330,6 +348,7 @@ export default function MobileChatPage() {
           user_uid: user?.uid || "anonymous"
         });
         activeSessionId = newSessionRef.id;
+        followLatestRef.current = true; // phiên vừa tạo là phiên mới nhất
         setCurrentSessionId(activeSessionId);
       } catch (err) {
         activeSessionId = "local_session_" + Date.now();
@@ -676,6 +695,8 @@ export default function MobileChatPage() {
                         <div
                           key={sess.id}
                           onClick={() => {
+                            // Chọn phiên mới nhất = tiếp tục theo dõi trực tiếp; chọn phiên cũ = đứng yên ở phiên đó
+                            followLatestRef.current = sess.id === sessions[0]?.id;
                             setCurrentSessionId(sess.id);
                             setShowSidebar(false);
                           }}

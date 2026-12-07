@@ -96,6 +96,8 @@ export default function MobileAlertsPage() {
         return "Té ngã - người dùng đã bấm hủy";
       case "SOS_BUTTON":
         return "Bấm nút SOS trên robot";
+      case "MEDICATION_TAKEN":
+        return "Đã uống thuốc (chạm trên robot)";
       case "VOICE_SOS":
         return "Cầu cứu bằng giọng nói";
       case "SYSTEM_START":

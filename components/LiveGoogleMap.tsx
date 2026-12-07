@@ -29,6 +29,16 @@ const addressCache: Record<string, string> = {};
 // GPS dao động vài mét mỗi lần đo: chỉ dời ghim khi lệch khoảng 20 m, tránh bản đồ tải lại liên tục.
 const MIN_MOVE_DEG = 0.0002;
 
+// "Ngõ X, Phường Y, Thành phố Z, 180000, Việt Nam" -> "Ngõ X, Phường Y, Thành phố Z"
+function shortAddress(displayName: unknown): string {
+  if (typeof displayName !== "string") return "";
+  return displayName
+    .split(",")
+    .map((part) => part.trim())
+    .filter((part) => part && part !== "Việt Nam" && !/^\d{5,6}$/.test(part))
+    .join(", ");
+}
+
 export default function LiveGoogleMap({
   latitude = 21.028511,
   longitude = 105.854167,
@@ -38,19 +48,20 @@ export default function LiveGoogleMap({
   fallDetected = false,
   height = "h-full min-h-[200px]"
 }: LiveGoogleMapProps) {
-  const [currentLat, setCurrentLat] = useState<number>(latitude);
-  const [currentLng, setCurrentLng] = useState<number>(longitude);
+  // Ghim dời theo GPS ngay trong lần vẽ nhận tọa độ mới. Bản cũ chép tọa độ qua useEffect nên khi vị trí thật vừa tới
+  // có 1 lần vẽ ghim còn ở điểm mặc định (Hồ Gươm): địa chỉ điểm đó ("UBND thành phố Hà Nội, 79 Đinh Tiên Hoàng") được
+  // tra cùng lúc với địa chỉ thật và có thể đè lên nó.
+  const [pin, setPin] = useState({ lat: latitude, lng: longitude });
+  if (Math.abs(pin.lat - latitude) >= MIN_MOVE_DEG || Math.abs(pin.lng - longitude) >= MIN_MOVE_DEG) {
+    setPin({ lat: latitude, lng: longitude });
+  }
+  const currentLat = pin.lat;
+  const currentLng = pin.lng;
   const [mapType, setMapType] = useState<"m" | "k">("m"); // m: roadmap, k: satellite
   const [zoom, setZoom] = useState<number>(16);
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
 
   const [currentAddress, setCurrentAddress] = useState<string>("Đang tìm địa chỉ...");
-
-  // Đồng bộ khi props từ bên ngoài thay đổi
-  useEffect(() => {
-    setCurrentLat((prev) => (Math.abs(prev - latitude) >= MIN_MOVE_DEG ? latitude : prev));
-    setCurrentLng((prev) => (Math.abs(prev - longitude) >= MIN_MOVE_DEG ? longitude : prev));
-  }, [latitude, longitude]);
 
   const coordKey = `${currentLat.toFixed(5)}_${currentLng.toFixed(5)}`;
 
@@ -62,25 +73,40 @@ export default function LiveGoogleMap({
       setCurrentAddress(addressCache[coordKey]);
       return;
     }
+    setCurrentAddress("Đang tìm địa chỉ..."); // không để tên chỗ cũ dưới ghim mới
 
-    const fetchAddress = async () => {
+    let cancelled = false; // tọa độ đã đổi: bỏ kết quả của lần tra cũ, không cho đè địa chỉ mới
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const fetchAddress = async (attempt: number) => {
       try {
+        // zoom 17 = cấp đường phố: GPS lệch 5-15 m nên không gắn tên một tòa nhà / cửa hàng bên cạnh
         const res = await fetch(
-          `https://nominatim.openstreetmap.org/reverse?lat=${currentLat}&lon=${currentLng}&format=json&accept-language=vi`
+          `https://nominatim.openstreetmap.org/reverse?lat=${currentLat}&lon=${currentLng}&zoom=17&format=json&accept-language=vi`
         );
-        const data = await res.json();
-        if (data && data.display_name) {
-          setCurrentAddress(data.display_name);
-          addressCache[coordKey] = data.display_name;
+        const data = res.ok ? await res.json() : null;
+        if (cancelled) return;
+        const name = shortAddress(data?.display_name);
+        if (name) {
+          addressCache[coordKey] = name;
+          setCurrentAddress(name);
+          return;
         }
       } catch (err) {
-        const fallback = `${currentLat.toFixed(5)}, ${currentLng.toFixed(5)} (Việt Nam)`;
-        setCurrentAddress(fallback);
-        addressCache[coordKey] = fallback;
+        if (cancelled) return;
+      }
+      if (attempt === 0) {
+        retryTimer = setTimeout(() => fetchAddress(1), 1500); // Nominatim cho tối đa 1 yêu cầu/giây
+      } else {
+        setCurrentAddress(`${currentLat.toFixed(5)}, ${currentLng.toFixed(5)}`); // không lưu: lần sau tra lại
       }
     };
 
-    fetchAddress();
+    fetchAddress(0);
+    return () => {
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, [currentLat, currentLng, coordKey, hasPosition]);
 
   // Google Maps Universal Embed URL
