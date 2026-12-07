@@ -3,9 +3,8 @@
 import React, { useEffect, useState } from "react";
 import { 
   auth, 
-  googleProvider, 
-  signInWithPopup, 
-  signOut, 
+  signInWithGoogle, 
+  signOutAccount, 
   onAuthStateChanged, 
   User 
 } from "@/lib/firebase";
@@ -27,7 +26,7 @@ export default function AuthButton() {
   const handleGoogleSignIn = async () => {
     try {
       setLoading(true);
-      await signInWithPopup(auth, googleProvider);
+      await signInWithGoogle();
     } catch (error: any) {
       console.error("Lỗi đăng nhập Google:", error);
       alert("Đăng nhập Google: " + (error?.message || "Có lỗi xảy ra"));
@@ -39,7 +38,7 @@ export default function AuthButton() {
   const handleSignOut = async () => {
     try {
       setLoading(true);
-      await signOut(auth);
+      await signOutAccount();
     } catch (error) {
       console.error("Lỗi đăng xuất:", error);
     } finally {

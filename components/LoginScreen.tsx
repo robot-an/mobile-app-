@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import AppLogo from "@/components/AppLogo";
-import { auth, googleProvider, signInWithPopup } from "@/lib/firebase";
+import { signInWithGoogle } from "@/lib/firebase";
 import { ShieldCheck, HeartHandshake, MapPin } from "lucide-react";
 
 export default function LoginScreen() {
@@ -13,7 +14,7 @@ export default function LoginScreen() {
     setError(null);
     setSigningIn(true);
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithGoogle();
     } catch (err: any) {
       console.error("Lỗi đăng nhập Google:", err);
       setError(err?.message || "Đăng nhập thất bại, vui lòng thử lại.");
@@ -98,13 +99,13 @@ export default function LoginScreen() {
         )}
       </button>
 
-      <a
+      <Link
         href="/landing"
         className="mt-6 text-xs text-slate-500 hover:text-navy-900 font-semibold inline-flex items-center gap-1.5 transition-colors py-1.5 px-3 rounded-lg hover:bg-slate-100"
       >
         <span>Tìm hiểu về Robot An & Quét mã QR tải App</span>
         <span className="text-medical-blue">→</span>
-      </a>
+      </Link>
     </div>
   );
 }

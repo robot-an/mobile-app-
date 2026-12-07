@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Robot Y Tế An</string>
+    <string name="title_activity_main">Robot Y Tế An</string>
+    <string name="package_name">com.roboaian.app</string>
+    <string name="custom_url_scheme">com.roboaian.app</string>
+</resources>

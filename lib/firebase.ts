@@ -20,10 +20,13 @@ import {
   getAuth, 
   GoogleAuthProvider, 
   signInWithPopup, 
+  signInWithCredential,
   signOut, 
   onAuthStateChanged,
   User 
 } from "firebase/auth";
+import { Capacitor } from "@capacitor/core";
+import { FirebaseAuthentication } from "@capacitor-firebase/authentication";
 
 // Cấu hình Firebase Client SDK kết nối trực tiếp với dự án Cloud
 const firebaseConfig = {
@@ -41,12 +44,39 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 
+// Đăng nhập Google tương thích cả Web (Popup) và Native App Android/iOS (Capacitor)
+export async function signInWithGoogle() {
+  if (Capacitor.isNativePlatform()) {
+    const result = await FirebaseAuthentication.signInWithGoogle();
+    const idToken = result.credential?.idToken;
+    if (!idToken) {
+      throw new Error("Không nhận được ID token từ Google Sign-In trên thiết bị.");
+    }
+    const credential = GoogleAuthProvider.credential(idToken);
+    return signInWithCredential(auth, credential);
+  }
+  return signInWithPopup(auth, googleProvider);
+}
+
+// Đăng xuất khỏi cả Firebase Web SDK và Native Google Sign-In (nếu đang chạy trong app native)
+export async function signOutAccount() {
+  if (Capacitor.isNativePlatform()) {
+    try {
+      await FirebaseAuthentication.signOut();
+    } catch (e) {
+      console.warn("Lỗi đăng xuất native:", e);
+    }
+  }
+  return signOut(auth);
+}
+
 export { 
   app, 
   db, 
   auth, 
   googleProvider, 
   signInWithPopup, 
+  signInWithCredential,
   signOut, 
   onAuthStateChanged,
   doc, 

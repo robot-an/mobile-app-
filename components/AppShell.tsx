@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import MobileHeader from "@/components/MobileHeader";
 import BottomNav from "@/components/BottomNav";
 import ReminderAlarm from "@/components/ReminderAlarm";
+import PushNotificationManager from "@/components/PushNotificationManager";
 import AuthGate from "@/components/AuthGate";
 import { HeaderActionProvider } from "@/lib/header-action-context";
 
@@ -45,6 +46,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
         {/* Báo thức nhắc thuốc - chạy nền toàn app */}
         <ReminderAlarm />
+
+        {/* Đăng ký nhận thông báo đẩy FCM (SOS & té ngã) trên Android/iOS native */}
+        <PushNotificationManager />
       </AuthGate>
     </div>
   );

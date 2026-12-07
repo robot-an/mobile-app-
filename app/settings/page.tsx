@@ -25,9 +25,8 @@ import {
   auth, 
   onAuthStateChanged, 
   User as FirebaseUser, 
-  signOut, 
-  signInWithPopup, 
-  googleProvider,
+  signInWithGoogle,
+  signOutAccount,
   MedicalRecord,
   db,
   doc,
@@ -37,6 +36,7 @@ import {
 } from "@/lib/firebase";
 import { backendFetch } from "@/lib/backend";
 import { useRobotId } from "@/lib/robot-context";
+import { FCM_TOKEN_STORAGE_KEY } from "@/components/PushNotificationManager";
 import UserAvatar from "@/components/UserAvatar";
 
 export default function MobileSettingsPage() {
@@ -248,7 +248,7 @@ export default function MobileSettingsPage() {
 
   const handleGoogleSignIn = async () => {
     try {
-      await signInWithPopup(auth, googleProvider);
+      await signInWithGoogle();
     } catch (error) {
       console.error("Lỗi đăng nhập Google:", error);
     }
@@ -256,7 +256,18 @@ export default function MobileSettingsPage() {
 
   const handleSignOut = async () => {
     try {
-      await signOut(auth);
+      const fcmToken = typeof window !== "undefined" ? localStorage.getItem(FCM_TOKEN_STORAGE_KEY) : null;
+      if (fcmToken) {
+        try {
+          await backendFetch("/api/fcm-token", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ robot_id: robotId, token: fcmToken }),
+          });
+          localStorage.removeItem(FCM_TOKEN_STORAGE_KEY);
+        } catch (e) {}
+      }
+      await signOutAccount();
     } catch (error) {
       console.error("Lỗi đăng xuất:", error);
     }
