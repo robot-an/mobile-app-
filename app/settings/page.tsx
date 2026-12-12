@@ -44,6 +44,7 @@ export default function MobileSettingsPage() {
 
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [mode, setMode] = useState<"companion" | "speech_learning">("companion");
+  const [persona, setPersona] = useState<"playful" | "gentle">("playful");
   const [volume, setVolume] = useState<number>(85);
   const [voiceGender, setVoiceGender] = useState<"female" | "male">("female");
   const [speechSpeed, setSpeechSpeed] = useState<"slow" | "normal">("normal");
@@ -79,6 +80,7 @@ export default function MobileSettingsPage() {
       if (cached) {
         const parsed = JSON.parse(cached);
         if (parsed.mode) setMode(parsed.mode);
+        if (parsed.persona === "gentle" || parsed.persona === "playful") setPersona(parsed.persona);
         if (parsed.volume !== undefined) setVolume(parsed.volume);
         if (parsed.voice_gender) setVoiceGender(parsed.voice_gender);
         if (parsed.speech_speed) setSpeechSpeed(parsed.speech_speed);
@@ -94,6 +96,7 @@ export default function MobileSettingsPage() {
       if (snap.exists()) {
         const data = snap.data();
         if (data.mode) setMode(data.mode);
+        if (data.persona === "gentle" || data.persona === "playful") setPersona(data.persona);
         if (data.volume !== undefined) setVolume(data.volume);
         if (data.voice_gender) setVoiceGender(data.voice_gender);
         if (data.speech_speed) setSpeechSpeed(data.speech_speed);
@@ -106,11 +109,12 @@ export default function MobileSettingsPage() {
       }, 500);
     });
 
-    // Lắng nghe mode từ status
+    // Lắng nghe mode/persona từ status
     const unsubStatus = onSnapshot(doc(db, "status", robotId), (snap) => {
       if (snap.exists()) {
         const data = snap.data();
         if (data.mode) setMode(data.mode);
+        if (data.persona === "gentle" || data.persona === "playful") setPersona(data.persona);
       }
     });
 
@@ -134,6 +138,7 @@ export default function MobileSettingsPage() {
   // 3. Tự Động Lưu Lên Firebase Ngay Khi Thay Đổi (Auto-Save on Change)
   const triggerAutoSave = (newValues: {
     mode?: "companion" | "speech_learning";
+    persona?: "playful" | "gentle";
     volume?: number;
     voiceGender?: "female" | "male";
     speechSpeed?: "slow" | "normal";
@@ -146,6 +151,7 @@ export default function MobileSettingsPage() {
 
     const payload = {
       mode: newValues.mode ?? mode,
+      persona: newValues.persona ?? persona,
       volume: newValues.volume ?? volume,
       voice_gender: newValues.voiceGender ?? voiceGender,
       speech_speed: newValues.speechSpeed ?? speechSpeed,
@@ -165,9 +171,9 @@ export default function MobileSettingsPage() {
     if (autosaveTimerRef.current) clearTimeout(autosaveTimerRef.current);
     autosaveTimerRef.current = setTimeout(async () => {
       try {
-        // Lưu Firestore config
-        await setDoc(doc(db, "config", robotId), {
+        const configDoc = {
           mode: payload.mode,
+          persona: payload.persona,
           volume: payload.volume,
           voice_gender: payload.voice_gender,
           speech_speed: payload.speech_speed,
@@ -175,11 +181,17 @@ export default function MobileSettingsPage() {
           auto_sos: payload.auto_sos,
           fall_sensitivity: payload.fall_sensitivity,
           updated_at: new Date().toISOString()
-        }, { merge: true });
+        };
+        // Lưu Firestore config + configs (khớp cả FE lẫn BE)
+        await Promise.all([
+          setDoc(doc(db, "config", robotId), configDoc, { merge: true }),
+          setDoc(doc(db, "configs", robotId), configDoc, { merge: true }),
+        ]);
 
         // Lưu Firestore status
         await setDoc(doc(db, "status", robotId), {
-          mode: payload.mode
+          mode: payload.mode,
+          persona: payload.persona
         }, { merge: true });
 
         // Lưu Firestore SĐT khẩn cấp
@@ -195,6 +207,7 @@ export default function MobileSettingsPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             mode: payload.mode,
+            persona: payload.persona,
             volume: payload.volume,
             voice_gender: payload.voice_gender,
             auto_sos: payload.auto_sos
@@ -323,6 +336,55 @@ export default function MobileSettingsPage() {
             <p className="text-xs font-bold text-slate-900">Học Nói</p>
             <p className="text-[10px] text-slate-500 mt-0.5">Trẻ em 2-5 tuổi</p>
           </button>
+        </div>
+
+        {/* Tính cách trò chuyện ("Mỏ hỗn" lém lỉnh vs Ngoan hiền) */}
+        <div className="pt-2 border-t border-slate-100 space-y-2">
+          <label className="block text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+            <Sparkles className="w-3.5 h-3.5 text-orange-500" />
+            <span>Tính Cách Trò Chuyện Của An</span>
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setPersona("playful");
+                triggerAutoSave({ persona: "playful" });
+              }}
+              className={`p-2.5 rounded-xl border text-left transition-all ${
+                persona === "playful"
+                  ? "bg-orange-50/80 border-orange-500 ring-1 ring-orange-500"
+                  : "bg-slate-50 border-slate-200 hover:border-slate-300"
+              }`}
+            >
+              <div className="flex items-center justify-between mb-0.5">
+                <span className="text-sm">😜</span>
+                {persona === "playful" && <span className="w-2 h-2 rounded-full bg-orange-500" />}
+              </div>
+              <p className="text-xs font-bold text-slate-900">Lém Lỉnh (&ldquo;Mỏ Hỗn&rdquo;)</p>
+              <p className="text-[10px] text-slate-500 mt-0.5">Hay trêu đùa, cãi yêu trước khi nhắc</p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setPersona("gentle");
+                triggerAutoSave({ persona: "gentle" });
+              }}
+              className={`p-2.5 rounded-xl border text-left transition-all ${
+                persona === "gentle"
+                  ? "bg-emerald-50/80 border-emerald-500 ring-1 ring-emerald-500"
+                  : "bg-slate-50 border-slate-200 hover:border-slate-300"
+              }`}
+            >
+              <div className="flex items-center justify-between mb-0.5">
+                <span className="text-sm">😇</span>
+                {persona === "gentle" && <span className="w-2 h-2 rounded-full bg-emerald-600" />}
+              </div>
+              <p className="text-xs font-bold text-slate-900">Ngoan Hiền</p>
+              <p className="text-[10px] text-slate-500 mt-0.5">Lễ phép, điềm đạm chuẩn mực</p>
+            </button>
+          </div>
         </div>
       </div>
 
