@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     title: "Robot An",
   },
   icons: {
-    icon: "/logo-an-mark.svg",
+    icon: "/favicon.png",
     apple: "/apple-touch-icon.png", // iPhone chỉ nhận PNG, đưa SVG thì biểu tượng ra ô xám
   }
 };
