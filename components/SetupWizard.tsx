@@ -10,7 +10,6 @@ import {
   Droplets,
   Heart,
   ShieldAlert,
-  Activity,
   Phone,
   Building,
   AlertTriangle,
@@ -33,33 +32,13 @@ import { backendFetch } from "@/lib/backend";
 import AnFigure from "@/components/landing/AnFigure";
 import ImportLabLinkModal, { ParsedLabImport } from "@/components/ImportLabLinkModal";
 
-function mapLabResultsToBiometrics(results: ParsedLabImport["results"]) {
-  const biometrics: Record<string, number> = {};
-  const patterns: Array<[RegExp, string]> = [
-    [/cholesterol.*(toàn phần|total)/i, "cholesterol_total"],
-    [/ldl/i, "cholesterol_ldl"],
-    [/(glucose|đường huyết)/i, "blood_glucose_mmol"],
-    [/(nhịp tim|heart rate)/i, "heart_rate_bpm"],
-    [/spo2|sp02|bão hòa oxy/i, "spo2_percent"]
-  ];
-  for (const r of results || []) {
-    for (const [pattern, field] of patterns) {
-      if (pattern.test(r.name || "")) {
-        const num = parseFloat((r.value || "").replace(",", "."));
-        if (!isNaN(num)) biometrics[field] = num;
-      }
-    }
-  }
-  return biometrics;
-}
-
 interface SetupWizardProps {
   robotId: string;
   user: FirebaseUser;
   onComplete: () => void;
 }
 
-const STEP_LABELS = ["Chào mừng", "Cá nhân", "Bệnh lý", "Sinh hiệu", "Liên hệ", "Xác nhận"];
+const STEP_LABELS = ["Chào mừng", "Cá nhân", "Bệnh lý", "Liên hệ", "Xác nhận"];
 
 export default function SetupWizard({ robotId, user, onComplete }: SetupWizardProps) {
   const [step, setStep] = useState(0);
@@ -79,25 +58,12 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
     allergies: "",
     chronic_conditions: [],
     emergency_contact: "",
-    baseline_biometrics: {
-      blood_pressure_systolic: 120,
-      blood_pressure_diastolic: 80,
-      heart_rate_bpm: 75,
-      spo2_percent: 98
-    },
     primary_doctor: { name: "", hospital: "", phone: "", specialty: "" },
     notes: ""
   });
 
   const updateField = (field: keyof MedicalRecord, value: any) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const updateBiometric = (field: string, value: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      baseline_biometrics: { ...(prev.baseline_biometrics as any), [field]: value }
-    }));
   };
 
   const updateDoctor = (field: string, value: string) => {
@@ -116,7 +82,6 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
 
   const handleImported = (parsed: ParsedLabImport) => {
     const currentYear = new Date().getFullYear();
-    const mappedBiometrics = mapLabResultsToBiometrics(parsed.results);
 
     setFormData((prev) => ({
       ...prev,
@@ -133,16 +98,12 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
         hospital: parsed.facility || prev.primary_doctor?.hospital || "",
         phone: prev.primary_doctor?.phone || "",
         specialty: prev.primary_doctor?.specialty || ""
-      },
-      baseline_biometrics: {
-        ...(prev.baseline_biometrics as any),
-        ...mappedBiometrics
       }
     }));
 
     setPendingLabImport(parsed);
     setShowImportModal(false);
-    setStep(5);
+    setStep(4);
   };
 
   const isPersonalValid = (formData.full_name || "").trim().length > 0 && (formData.age || 0) > 0;
@@ -150,7 +111,7 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
 
   const canGoNext = () => {
     if (step === 1) return isPersonalValid;
-    if (step === 4) return isContactValid;
+    if (step === 3) return isContactValid;
     return true;
   };
 
@@ -387,101 +348,8 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
           </div>
         )}
 
-        {/* BƯỚC 3: SINH HIỆU */}
+        {/* BƯỚC 3: LIÊN HỆ */}
         {step === 3 && (
-          <div className="space-y-3">
-            <div className="p-2.5 bg-blue-50/80 rounded-xl flex items-center space-x-2 text-xs text-slate-800 font-medium">
-              <Activity className="w-4 h-4 text-medical-blue flex-shrink-0" />
-              <span>Chỉ số sinh hiệu nền để Robot đối chiếu khi đo đạc thực tế.</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="p-2.5 bg-white border border-slate-200 rounded-xl space-y-1">
-                <label className="block text-2xs font-bold text-slate-500">Huyết Áp Tâm Thu</label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    value={formData.baseline_biometrics?.blood_pressure_systolic ?? 120}
-                    onChange={(e) => updateBiometric("blood_pressure_systolic", parseInt(e.target.value) || 120)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-slate-50"
-                  />
-                  <span className="text-2xs text-slate-500 font-medium">mmHg</span>
-                </div>
-              </div>
-
-              <div className="p-2.5 bg-white border border-slate-200 rounded-xl space-y-1">
-                <label className="block text-2xs font-bold text-slate-500">Huyết Áp Tâm Trương</label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    value={formData.baseline_biometrics?.blood_pressure_diastolic ?? 80}
-                    onChange={(e) => updateBiometric("blood_pressure_diastolic", parseInt(e.target.value) || 80)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-slate-50"
-                  />
-                  <span className="text-2xs text-slate-500 font-medium">mmHg</span>
-                </div>
-              </div>
-
-              <div className="p-2.5 bg-white border border-slate-200 rounded-xl space-y-1">
-                <label className="block text-2xs font-bold text-slate-500">Nhịp Tim</label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    value={formData.baseline_biometrics?.heart_rate_bpm ?? 75}
-                    onChange={(e) => updateBiometric("heart_rate_bpm", parseInt(e.target.value) || 75)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-slate-50"
-                  />
-                  <span className="text-2xs text-slate-500 font-medium">BPM</span>
-                </div>
-              </div>
-
-              <div className="p-2.5 bg-white border border-slate-200 rounded-xl space-y-1">
-                <label className="block text-2xs font-bold text-slate-500">SpO2</label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    value={formData.baseline_biometrics?.spo2_percent ?? 98}
-                    onChange={(e) => updateBiometric("spo2_percent", parseInt(e.target.value) || 98)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-slate-50"
-                  />
-                  <span className="text-2xs text-slate-500 font-medium">%</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="p-2.5 bg-white border border-slate-200 rounded-xl space-y-1">
-                <label className="block text-2xs font-bold text-slate-500">Cân nặng</label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    value={formData.baseline_biometrics?.weight_kg ?? ""}
-                    onChange={(e) => updateBiometric("weight_kg", parseFloat(e.target.value) || 0)}
-                    placeholder="VD: 60"
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-slate-50"
-                  />
-                  <span className="text-2xs text-slate-500 font-medium">kg</span>
-                </div>
-              </div>
-              <div className="p-2.5 bg-white border border-slate-200 rounded-xl space-y-1">
-                <label className="block text-2xs font-bold text-slate-500">Chiều cao</label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    value={formData.baseline_biometrics?.height_cm ?? ""}
-                    onChange={(e) => updateBiometric("height_cm", parseInt(e.target.value) || 0)}
-                    placeholder="VD: 160"
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-slate-50"
-                  />
-                  <span className="text-2xs text-slate-500 font-medium">cm</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* BƯỚC 4: LIÊN HỆ */}
-        {step === 4 && (
           <div className="space-y-3.5">
             <div>
               <label className="block text-2xs font-bold text-slate-600 mb-1 flex items-center gap-1">
@@ -533,8 +401,8 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
           </div>
         )}
 
-        {/* BƯỚC 5: XÁC NHẬN */}
-        {step === 5 && (
+        {/* BƯỚC 4: XÁC NHẬN */}
+        {step === 4 && (
           <div className="space-y-3">
             <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center gap-2.5">
               <PartyPopper className="w-5 h-5 text-emerald-600 flex-shrink-0" />

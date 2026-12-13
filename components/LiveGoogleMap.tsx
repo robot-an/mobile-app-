@@ -194,7 +194,7 @@ export default function LiveGoogleMap({
       {/* 3. MODAL TOÀN MÀN HÌNH CHUẨN RESPONSIVE                                   */}
       {/* ========================================================================= */}
       {isExpanded && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex flex-col p-3 sm:p-6 animate-fadeIn select-none">
+        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex flex-col p-3 animate-fadeIn select-none">
           <div className="w-full max-w-3xl h-full mx-auto bg-white rounded-2xl overflow-hidden shadow-2xl flex flex-col border border-slate-200 animate-slideUp">
             
             {/* Header Modal Toàn Màn Hình */}

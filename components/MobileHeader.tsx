@@ -5,21 +5,21 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Bell, Loader2, PhoneCall } from "lucide-react";
 import { auth, onAuthStateChanged, User as FirebaseUser } from "@/lib/firebase";
-import UserAvatar from "@/components/UserAvatar";
 import AnFace from "@/components/AnFace";
 import { useHeaderActionContext } from "@/lib/header-action-context";
 import { useRobotId } from "@/lib/robot-context";
 import { useRobotStatus } from "@/lib/use-robot-status";
+import { getVietnamNow } from "@/lib/time";
 
 // Mỗi trang một màu, giống các thẻ trên landing; số face là nét mặt của An ở trang đó
 const PAGES: Record<string, { title: string; subtitle: string; tone: string; face: number }> = {
-  "/": { title: "Nhà mình", subtitle: "", tone: "", face: 0 },
-  "/robot": { title: "Robot", subtitle: "Kết nối và pin", tone: "", face: 12 },
-  "/medical-record": { title: "Sổ y bạ", subtitle: "Hồ sơ sức khỏe của người thân", tone: "ink", face: 18 },
+  "/": { title: "Nhà mình", subtitle: "", tone: "home", face: 0 },
+  "/robot": { title: "Robot", subtitle: "Pin, kết nối, vị trí", tone: "", face: 12 },
+  "/medical-record": { title: "Sổ y bạ", subtitle: "Hồ sơ sức khỏe", tone: "ink", face: 18 },
   "/chat": { title: "Trò chuyện", subtitle: "", tone: "white", face: 3 },
   "/schedules": { title: "Lịch nhắc", subtitle: "An đọc to khi tới giờ", tone: "orange", face: 5 },
   "/alerts": { title: "Cảnh báo", subtitle: "Những lần An đã báo", tone: "sun", face: 13 },
-  "/settings": { title: "Cài đặt", subtitle: "Tính cách, giọng nói, WiFi", tone: "", face: 10 },
+  "/settings": { title: "Cài đặt", subtitle: "Tính cách, giọng nói", tone: "", face: 10 },
 };
 
 export default function MobileHeader() {
@@ -40,17 +40,21 @@ export default function MobileHeader() {
   const currentMode = robotStatus?.mode ?? "companion";
 
   const page = PAGES[pathname] ?? PAGES["/"];
+  const hour = parseInt(getVietnamNow().hhmm, 10);
+  const firstName = user?.displayName?.trim().split(/\s+/).pop();
+  const greeting = `${hour < 11 ? "Buổi sáng" : hour < 14 ? "Buổi trưa" : hour < 18 ? "Buổi chiều" : "Buổi tối"}`;
+  const title = pathname === "/" && firstName ? `Chào ${firstName}` : page.title;
   const modeText = currentMode === "companion" ? "đồng hành" : "học nói";
   const subtitle =
     pathname === "/"
-      ? isOnline ? `An đang trực tuyến, chế độ ${modeText}` : "An chưa kết nối"
+      ? `${greeting}, ${isOnline ? "An đang trực tuyến" : "An chưa kết nối"}`
       : pathname === "/chat" ? `Chế độ ${modeText}` : page.subtitle;
 
   return (
     <header className={`an-top ${page.tone}`}>
-      <AnFace n={isCritical ? 6 : pathname === "/" && !isOnline ? 7 : page.face} className="w-[52px]" />
-      <div className="min-w-0 flex-1">
-        <h1>{page.title}</h1>
+      {pathname !== "/" && !headerAction && <AnFace n={isCritical ? 6 : page.face} className="w-[52px]" />}
+      <div className="an-title min-w-0 flex-1">
+        <h1>{title}</h1>
         <p>{subtitle}</p>
       </div>
 
@@ -70,10 +74,6 @@ export default function MobileHeader() {
         <PhoneCall className="w-4 h-4" />
         115
       </a>
-
-      <Link href="/settings" aria-label="Tài khoản" title="Tài khoản" className="hidden sm:block">
-        <UserAvatar user={user} size="sm" className="!w-11 !h-11 !rounded-[14px] !border-0" />
-      </Link>
     </header>
   );
 }

@@ -1,24 +1,17 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { 
-  Bell, 
-  AlertTriangle, 
-  RotateCcw,
-  Clock,
-  Filter,
-  CheckCircle2
-} from "lucide-react";
 import { AlertLog, db, collection, query, where, orderBy, limit, onSnapshot } from "@/lib/firebase";
 import { backendFetch } from "@/lib/backend";
 import { useRobotId } from "@/lib/robot-context";
 import AnFace from "@/components/AnFace";
+import SegTabs, { SegItem, SlidePane } from "@/components/SegTabs";
+import { alertFace, alertName } from "@/lib/alert-names";
 
 export default function MobileAlertsPage() {
   const robotId = useRobotId();
   const [logs, setLogs] = useState<AlertLog[]>([]);
   const [filter, setFilter] = useState<"ALL" | "CRITICAL" | "INFO">("ALL");
-  const [resetting, setResetting] = useState(false);
 
   useEffect(() => {
     try {
@@ -58,137 +51,75 @@ export default function MobileAlertsPage() {
     return () => clearInterval(interval);
   }, [robotId]);
 
-  const handleResetSOS = async () => {
-    setResetting(true);
-    try {
-      await backendFetch(`/api/reset-sos?robot_id=${robotId}`, { method: "POST" });
-    } catch (err) {} finally {
-      setResetting(false);
-    }
-  };
-
   const filteredLogs = logs.filter(log => {
     if (filter === "CRITICAL") return log.severity === "CRITICAL";
     if (filter === "INFO") return log.severity === "INFO" || log.severity === "WARNING";
     return true;
   });
 
-  const formatTime = (isoString?: string) => {
-    if (!isoString) return "Vừa xong";
-    try {
-      const d = new Date(isoString);
-      return d.toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) + 
-             " (" + d.toLocaleDateString("vi-VN") + ")";
-    } catch {
-      return isoString;
-    }
+  // Gom theo ngày để đọc như một cuốn nhật ký
+  const dayOf = (iso?: string) => {
+    const d = iso ? new Date(iso) : new Date();
+    if (Number.isNaN(d.getTime())) return "Không rõ ngày";
+    const key = (x: Date) => x.toLocaleDateString("vi-VN");
+    if (key(d) === key(new Date())) return "Hôm nay";
+    if (key(d) === key(new Date(Date.now() - 86_400_000))) return "Hôm qua";
+    return d.toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "numeric" });
   };
-
-  const getEventTypeName = (rawType: string) => {
-    switch (rawType) {
-      case "FALL_DETECTED":
-        return "Phát hiện té ngã";
-      case "FALL_UNANSWERED":
-        return "Té ngã - không bấm hủy (đã nhắn SMS)";
-      case "FALL_ROBOT_SILENT":
-        return "Té ngã rồi mất liên lạc với robot (server đã báo Zalo)";
-      case "FALL_CANCELLED":
-        return "Té ngã - người dùng đã bấm hủy";
-      case "SOS_BUTTON":
-        return "Bấm nút SOS trên robot";
-      case "MEDICATION_TAKEN":
-        return "Đã uống thuốc (chạm trên robot)";
-      case "VOICE_SOS":
-        return "Cầu cứu bằng giọng nói";
-      case "SYSTEM_START":
-        return "Robot khởi động";
-      case "VOICE_EMERGENCY":
-        return "Cảnh báo giọng nói";
-      case "DATABASE_SEEDED":
-        return "Đồng bộ dữ liệu";
-      case "MODE_CHANGED":
-        return "Đổi chế độ hoạt động";
-      default:
-        return "Thông báo an toàn";
-    }
-  };
+  const days = filteredLogs.reduce<Array<{ day: string; logs: AlertLog[] }>>((acc, log) => {
+    const day = dayOf(log.timestamp);
+    const last = acc[acc.length - 1];
+    if (last?.day === day) last.logs.push(log);
+    else acc.push({ day, logs: [log] });
+    return acc;
+  }, []);
+  const FILTERS: SegItem<"ALL" | "CRITICAL" | "INFO">[] = [
+    { id: "ALL", label: `Tất cả (${logs.length})` },
+    { id: "CRITICAL", label: "Nguy hiểm" },
+    { id: "INFO", label: "Thông tin" }
+  ];
+  const critical = logs.filter((l) => l.severity === "CRITICAL").length;
 
   return (
-    <div className="an-page select-none">
+    <div className="an-page an-split select-none">
+      <aside className="an-aside">
+        <div className={`an-card an-sum ${critical ? "warn" : ""}`}>
+          <AnFace n={critical ? 15 : 10} />
+          <div>
+            <b>{critical || "Yên ổn"}</b>
+            <span>{critical ? `lần nguy hiểm trong ${logs.length} lần báo gần nhất` : "Chưa có lần nguy hiểm nào gần đây"}</span>
+          </div>
+        </div>
+        <SegTabs label="Lọc cảnh báo" items={FILTERS} value={filter} onChange={setFilter} />
+      </aside>
 
-      {/* Bộ Lọc Filter */}
-      <div className="an-seg">
-        <button
-          onClick={() => setFilter("ALL")}
-          aria-pressed={filter === "ALL"}
-        >
-          Tất cả ({logs.length})
-        </button>
-        <button
-          onClick={() => setFilter("CRITICAL")}
-          aria-pressed={filter === "CRITICAL"}
-        >
-          Nguy hiểm
-        </button>
-        <button
-          onClick={() => setFilter("INFO")}
-          aria-pressed={filter === "INFO"}
-        >
-          Thông tin
-        </button>
-      </div>
-
-      {/* Danh Sách Log Sự Kiện */}
-      <div className="space-y-2">
-        {filteredLogs.length === 0 ? (
-          <div className="an-card text-center space-y-2 !py-10">
+      <SlidePane index={FILTERS.findIndex((f) => f.id === filter)} className="an-main">
+        {days.length === 0 ? (
+          <div className="an-card text-center !py-12">
             <AnFace n={10} className="w-32 mx-auto" />
-            <p className="text-xs font-bold text-slate-800">Mọi thứ đều an toàn</p>
-            <p className="text-2xs text-slate-500">Chưa ghi nhận sự cố bất thường nào gần đây.</p>
+            <p className="font-head font-bold text-lg mt-4">Chưa có gì phải lo</p>
+            <p className="text-xs text-slate-600 mt-1">Mỗi lần An báo, dòng mới sẽ hiện ở đây.</p>
           </div>
         ) : (
-          filteredLogs.map((log) => {
-            const isCrit = log.severity === "CRITICAL";
-            return (
-              <div
-                key={log.id || Math.random().toString()}
-                className={`p-4 rounded-2xl ${
-                  isCrit
-                    ? "bg-red-100"
-                    : log.severity === "WARNING"
-                    ? "bg-amber-100"
-                    : "bg-white"
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {isCrit ? (
-                      <span className="px-2 py-0.5 rounded-md bg-red-600 text-white text-2xs font-bold flex items-center gap-1">
-                        <AlertTriangle className="w-3 h-3" /> Nguy hiểm
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded-md bg-blue-100 text-medical-blue text-2xs font-bold">
-                        Thông tin
-                      </span>
-                    )}
-                    <span className="text-xs font-bold text-slate-900">
-                      {getEventTypeName(log.event_type)}
-                    </span>
-                  </div>
-
-                  <span className="text-2xs font-medium text-slate-400">
-                    {formatTime(log.timestamp)}
-                  </span>
-                </div>
-
-                <p className="text-xs text-slate-700 font-medium leading-relaxed">
-                  {log.message}
-                </p>
-              </div>
-            );
-          })
+          days.map(({ day, logs: list }) => (
+            <section key={day} className="an-card an-list">
+              <h2 className="first-letter:uppercase">{day}</h2>
+              <ul>
+                {list.map((log, i) => (
+                  <li key={log.id || `${day}-${i}`} className={log.severity === "CRITICAL" ? "bad" : log.severity === "WARNING" ? "mid" : ""}>
+                    <time>{log.timestamp && !Number.isNaN(Date.parse(log.timestamp)) ? new Date(log.timestamp).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }) : "Vừa xong"}</time>
+                    <AnFace n={alertFace(log.event_type, log.severity)} className="w-14" />
+                    <div className="grow">
+                      <b>{alertName(log.event_type)}</b>
+                      <p>{log.message}</p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
         )}
-      </div>
+      </SlidePane>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { 
@@ -12,7 +12,6 @@ import {
   Cpu
 } from "lucide-react";
 import AnFace from "@/components/AnFace";
-import AnFigure from "@/components/landing/AnFigure";
 import SiriVoiceModal from "@/components/SiriVoiceModal";
 import { useRobotId } from "@/lib/robot-context";
 import { useRobotStatus } from "@/lib/use-robot-status";
@@ -22,6 +21,79 @@ const CONNECTION_DOT = {
   disconnected: "bg-red-500",
   never: "bg-slate-300"
 } as const;
+
+// Mép trên của thanh lõm xuống quanh quả bóng. r: bo góc thanh, w: nửa bề rộng chỗ lõm, d: độ sâu.
+function barPath(W: number, H: number, x: number, depth: number): string {
+  const r = 26;
+  const w = 38;
+  const d = 37 * depth;
+  const left = Math.max(x - w, 0);
+  const right = Math.min(x + w, W);
+  const rl = Math.min(r, Math.max(left, 0.01));
+  const rr = Math.min(r, Math.max(W - right, 0.01));
+  return `M0 ${rl}Q0 0 ${rl} 0H${left}C${x - 21} 0 ${x - 27} ${d} ${x} ${d}S${x + 21} 0 ${right} 0H${W - rr}Q${W} 0 ${W} ${rr}V${H - r}Q${W} ${H} ${W - r} ${H}H${r}Q0 ${H} 0 ${H - r}Z`;
+}
+
+// Lò xo kéo bóng và chỗ lõm chạy cùng nhau tới mục đang mở; đi nhanh thì bóng dẹt theo hướng chạy.
+function useBall(bar: React.RefObject<HTMLElement>, active: number, count: number) {
+  const pos = useRef({ x: NaN, v: 0 });
+  useEffect(() => {
+    const nav = bar.current;
+    if (!nav) return;
+    const path = nav.querySelector("path")!;
+    const ball = nav.querySelector<HTMLElement>(".ball")!;
+    const still = window.matchMedia("(prefers-reduced-motion:reduce)").matches;
+    let frame = 0;
+    let before = 0;
+
+    const centre = () => {
+      const li = nav.querySelectorAll("li")[active];
+      return li ? li.offsetLeft + li.offsetWidth / 2 : NaN;
+    };
+    const paint = () => {
+      const { x, v } = pos.current;
+      const shown = active >= 0;
+      path.setAttribute("d", barPath(nav.clientWidth, nav.clientHeight, Number.isNaN(x) ? nav.clientWidth / 2 : x, shown ? 1 : 0));
+      const squash = Math.min(0.28, Math.abs(v) / 5200);
+      ball.style.transform = `translate(${Number.isNaN(x) ? 0 : x - 25}px, ${shown ? squash * 26 : 60}px) scale(${1 + squash}, ${1 - squash})`;
+    };
+    const run = (time: number) => {
+      const to = centre();
+      const p = pos.current;
+      const dt = Math.min(0.032, before ? (time - before) / 1000 : 0.016);
+      before = time;
+      for (let i = 0; i < 4; i++) {
+        p.v += ((to - p.x) * 300 - p.v * 26) * (dt / 4);
+        p.x += p.v * (dt / 4);
+      }
+      const done = Math.abs(to - p.x) < 0.2 && Math.abs(p.v) < 4;
+      if (done) pos.current = { x: to, v: 0 };
+      paint();
+      if (!done) frame = requestAnimationFrame(run);
+    };
+    const settle = () => {
+      cancelAnimationFrame(frame);
+      pos.current = { x: centre(), v: 0 };
+      paint();
+    };
+
+    if (active < 0) paint();
+    else if (Number.isNaN(pos.current.x) || still) settle();
+    else frame = requestAnimationFrame(run);
+
+    let width = nav.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (nav.clientWidth === width) return;
+      width = nav.clientWidth;
+      settle();
+    });
+    observer.observe(nav);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [bar, active, count]);
+}
 
 export default function BottomNav() {
   const pathname = usePathname();
@@ -100,16 +172,21 @@ export default function BottomNav() {
     },
   ];
 
+  // Bấm là bóng chạy ngay, không đợi trang mới tải xong
+  const [target, setTarget] = useState(pathname);
+  useEffect(() => setTarget(pathname), [pathname]);
+  const active = navItems.findIndex((item) => item.href === target);
+  const bar = useRef<HTMLElement>(null);
+  useBall(bar, active, navItems.length);
+
   return (
     <>
-      <nav className="an-nav" aria-label="Menu chính">
-        <div className="an-side">
-          <AnFace n={connection === "connected" ? 0 : 7} />
-          Robot An
-        </div>
+      <nav ref={bar} className={`an-nav ${active < 0 ? "none" : ""}`} aria-label="Menu chính">
+        <svg aria-hidden="true"><path /></svg>
+        <i className="ball" aria-hidden="true" />
         <ul>
-          {navItems.map((item) => {
-            const isActive = pathname === item.href;
+          {navItems.map((item, i) => {
+            const isActive = i === active;
             const Icon = item.icon;
             return (
               <li key={item.href}>
@@ -117,34 +194,33 @@ export default function BottomNav() {
                   <button
                     type="button"
                     onPointerDown={handlePointerDown}
-                    onPointerUp={handlePointerUp}
+                    onPointerUp={() => {
+                      if (!isLongPressRef.current) setTarget("/chat");
+                      handlePointerUp();
+                    }}
                     onPointerLeave={handlePointerLeave}
                     onKeyDown={(e) => e.key === "Enter" && router.push("/chat")}
                     onContextMenu={(e) => e.preventDefault()}
+                    aria-current={isActive ? "page" : undefined}
                     className={`an-it ${isActive ? "on" : ""}`}
                     title="Chạm để nhắn tin, giữ để nói chuyện"
                   >
-                    <AnFace n={isActive ? 3 : 8} />
-                    {item.label}
+                    <span className="ic"><AnFace n={isActive ? 3 : 8} /></span>
+                    <span>{item.label}</span>
                   </button>
                 ) : (
-                  <Link href={item.href} aria-current={isActive ? "page" : undefined} className={`an-it ${isActive ? "on" : ""}`}>
-                    <span className="relative">
+                  <Link href={item.href} onClick={() => setTarget(item.href)} aria-current={isActive ? "page" : undefined} className={`an-it ${isActive ? "on" : ""}`}>
+                    <span className="ic">
                       <Icon className="w-[22px] h-[22px]" strokeWidth={2.2} />
                       {item.showConnection && <em className={CONNECTION_DOT[connection]} />}
                     </span>
-                    {item.label}
+                    <span>{item.label}</span>
                   </Link>
                 )}
               </li>
             );
           })}
         </ul>
-        {/* Chỉ hiện trên máy tính: An ló đầu ở góc menu, ngủ khi robot mất kết nối */}
-        <div className="an-bye">
-          {connection === "connected" ? "An đang trực tuyến" : connection === "disconnected" ? "An mất kết nối" : "An chưa kết nối"}
-          <AnFigure view="head" face={connection === "connected" ? 4 : 20} />
-        </div>
       </nav>
 
       {/* Modal Trợ Lý Giọng Nói Phong Cách Siri */}

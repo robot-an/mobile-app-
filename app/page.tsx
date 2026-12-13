@@ -1,219 +1,278 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
-import { 
-  RobotStatus, 
-  MedicalRecord, 
+import { Battery, ChevronRight, Footprints, MapPin, PhoneCall, Wifi } from "lucide-react";
+import {
+  AlertLog,
   CareSchedule,
-  db, 
-  doc, 
-  onSnapshot, 
-  auth, 
-  onAuthStateChanged, 
-  User as FirebaseUser,
+  MedicalRecord,
+  RobotStatus,
   collection,
+  db,
+  doc,
+  limit,
+  onSnapshot,
+  orderBy,
   query,
   where
 } from "@/lib/firebase";
 import { backendFetch } from "@/lib/backend";
 import { useRobotId } from "@/lib/robot-context";
-import UserAvatar from "@/components/UserAvatar";
-import AnFace from "@/components/AnFace";
-import LiveGoogleMap from "@/components/LiveGoogleMap";
 import { useRobotStatus } from "@/lib/use-robot-status";
-import { gpsHasSignal, hasRealPosition } from "@/lib/robot-status";
+import { gpsHasSignal, hasRealPosition, timeAgo, viaLte } from "@/lib/robot-status";
 import { getVietnamNow } from "@/lib/time";
+import { alertFace, alertName } from "@/lib/alert-names";
+import AnFace from "@/components/AnFace";
 import EmergencySirenSound from "@/components/EmergencySirenSound";
+import LiveGoogleMap from "@/components/LiveGoogleMap";
+import { RoomStage } from "@/components/Room";
 
-export default function MobileDashboard() {
+interface Dose {
+  at: string;
+  title: string;
+  isMed: boolean;
+}
+
+const MOTION_LABEL: Record<string, string> = {
+  stationary: "Đứng yên",
+  moving: "Đang di chuyển",
+  shaking: "Rung lắc mạnh",
+  free_fall: "Vừa rơi hoặc ngã"
+};
+
+// Chạm vào An: mỗi lần một nét mặt và một câu
+const POKES: Array<[number, string]> = [
+  [8, "Nhột quá nha!"],
+  [12, "Có An đây rồi."],
+  [19, "Đừng nhìn An hoài, ngại."],
+  [9, "Nhớ gọi cho ông bà nữa nha."],
+  [13, "Ơ, chạm An hả?"],
+  [18, "Hôm nay bạn giỏi lắm."]
+];
+
+const minutes = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+};
+
+function untilText(mins: number): string {
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  if (!mins) return "Tới giờ rồi";
+  return `Còn ${[h ? `${h} giờ` : "", m ? `${m} phút` : ""].filter(Boolean).join(" ")}`;
+}
+
+// Thước thời gian trong ngày: 5h tới 24h. Hai cữ sát nhau được đẩy ra cho khỏi đè chữ.
+const DAY_START = 5 * 60;
+const toPercent = (mins: number) => Math.min(100, Math.max(0, ((mins - DAY_START) / (24 * 60 - DAY_START)) * 100));
+function spread(doses: Dose[]): number[] {
+  const gap = Math.min(17, 100 / Math.max(1, doses.length));
+  const out: number[] = [];
+  doses.forEach((d, i) => out.push(Math.max(toPercent(minutes(d.at)), i ? out[i - 1] + gap : 0)));
+  for (let i = out.length - 1, max = 100; i >= 0; i--, max = out[i + 1] - gap) out[i] = Math.min(out[i], max);
+  return out;
+}
+
+export default function HomePage() {
   const robotId = useRobotId();
+  const { status: liveStatus, connection, now } = useRobotStatus(robotId);
 
-  const [user, setUser] = useState<FirebaseUser | null>(null);
-  const [patientRecord, setPatientRecord] = useState<MedicalRecord | null>(null);
+  const [record, setRecord] = useState<MedicalRecord | null>(null);
   const [schedules, setSchedules] = useState<CareSchedule[]>([]);
-
-  const [status, setStatus] = useState<RobotStatus>({
-    robot_id: robotId,
-    battery: 0,
-    latitude: 21.028511,
-    longitude: 105.854167,
-    is_online: false,
-    fall_detected: false,
-    mode: "companion",
-    sos_alert: false,
-    motion_state: "stationary"
-  });
-
-  useEffect(() => {
-    const unsubAuth = onAuthStateChanged(auth, (u) => setUser(u));
-    return () => unsubAuth();
-  }, []);
+  const [logs, setLogs] = useState<AlertLog[]>([]);
+  const [silenced, setSilenced] = useState(false);
 
   useEffect(() => {
     try {
-      const unsubPatient = onSnapshot(doc(db, "medical_records", robotId), (snap) => {
-        if (snap.exists()) {
-          setPatientRecord(snap.data() as MedicalRecord);
-        }
+      return onSnapshot(doc(db, "medical_records", robotId), (snap) => {
+        if (snap.exists()) setRecord(snap.data() as MedicalRecord);
       });
-      return () => unsubPatient();
     } catch (e) {}
   }, [robotId]);
 
   useEffect(() => {
     try {
-      const unsub = onSnapshot(doc(db, "status", robotId), (docSnap) => {
-        if (docSnap.exists()) {
-          setStatus((prev) => ({ ...prev, ...(docSnap.data() as RobotStatus) }));
-        }
-      });
-      return () => unsub();
-    } catch (e) {}
-  }, [robotId]);
-
-  // Lắng nghe lịch nhắc hôm nay
-  useEffect(() => {
-    try {
-      const q = query(
-        collection(db, "care_schedules"),
-        where("robot_id", "==", robotId),
-        where("is_active", "==", true)
-      );
-      const unsub = onSnapshot(q, (snapshot) => {
+      const q = query(collection(db, "care_schedules"), where("robot_id", "==", robotId), where("is_active", "==", true));
+      return onSnapshot(q, (snap) => {
         const list: CareSchedule[] = [];
-        snapshot.forEach((doc) => {
-          list.push({ id: doc.id, ...doc.data() } as CareSchedule);
-        });
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() } as CareSchedule));
         setSchedules(list);
       });
-      return () => unsub();
     } catch (e) {}
   }, [robotId]);
 
+  useEffect(() => {
+    try {
+      const q = query(collection(db, "logs"), where("robot_id", "==", robotId), orderBy("timestamp", "desc"), limit(3));
+      return onSnapshot(q, (snap) => {
+        const list: AlertLog[] = [];
+        snap.forEach((d) => list.push({ id: d.id, ...d.data() } as AlertLog));
+        setLogs(list);
+      }, () => {});
+    } catch (e) {}
+  }, [robotId]);
+
+  const status = liveStatus ?? ({ robot_id: robotId, latitude: 21.028511, longitude: 105.854167 } as RobotStatus);
+  const rawCritical = Boolean(status.fall_detected || status.sos_alert);
+  useEffect(() => {
+    if (!rawCritical) setSilenced(false);
+  }, [rawCritical]);
+  const isCritical = rawCritical && !silenced;
+
   const handleResetSOS = async () => {
-    setStatus((prev) => ({ ...prev, fall_detected: false, sos_alert: false }));
+    setSilenced(true);
     try {
       await backendFetch(`/api/reset-sos?robot_id=${robotId}`, { method: "POST" });
     } catch (err) {}
   };
 
-  const { connection, now } = useRobotStatus(robotId);
-  const isCritical = Boolean(status.fall_detected || status.sos_alert);
-
-  const systolic = patientRecord?.baseline_biometrics?.blood_pressure_systolic;
-  const diastolic = patientRecord?.baseline_biometrics?.blood_pressure_diastolic;
-
-  // Tính cữ nhắc kế tiếp theo giờ Việt Nam từ danh sách care_schedules thực tế
-  // (hoặc fallback từ danh mục thuốc trong Sổ Y Bạ nếu chưa mở trang Lịch Nhắc để đồng bộ)
+  // Cữ nhắc hôm nay theo giờ Việt Nam. Chưa mở trang Lịch lần nào thì lấy tạm giờ thuốc trong sổ y bạ.
   const { hhmm, weekday } = getVietnamNow(new Date(now));
-  const candidateSchedules: Array<{ time_of_day: string; title: string; isMed: boolean }> =
-    schedules.length > 0
+  const doses = useMemo<Dose[]>(() => {
+    const list: Dose[] = schedules.length
       ? schedules
           .filter((s) => !s.days_of_week?.length || s.days_of_week.includes(weekday))
-          .map((s) => ({ time_of_day: s.time_of_day, title: s.title, isMed: s.schedule_type === "MEDICATION" }))
-      : (patientRecord?.medications_list || []).flatMap((med) =>
-          (med.times || []).map((t) => ({
-            time_of_day: t,
-            title: `${med.name}${med.dosage ? ` ${med.dosage}` : ""}`,
-            isMed: true
-          }))
+          .map((s) => ({ at: s.time_of_day, title: s.title, isMed: s.schedule_type === "MEDICATION" }))
+      : (record?.medications_list || []).flatMap((med) =>
+          (med.times || []).map((t) => ({ at: t, title: `${med.name}${med.dosage ? ` ${med.dosage}` : ""}`, isMed: true }))
         );
-  const sortedCandidates = [...candidateSchedules].sort((a, b) =>
-    a.time_of_day.localeCompare(b.time_of_day)
-  );
-  const nextSchedule =
-    sortedCandidates.find((s) => s.time_of_day >= hhmm) || sortedCandidates[0] || null;
-  const passedTodayCount = sortedCandidates.filter((s) => s.time_of_day < hhmm).length;
+    return list.sort((a, b) => a.at.localeCompare(b.at));
+  }, [schedules, record, weekday]);
+  const places = useMemo(() => spread(doses), [doses]);
 
-  const MOTION_LABEL = {
-    stationary: "Đang đứng yên",
-    moving: "Đang di chuyển",
-    shaking: "Rung lắc mạnh",
-    free_fall: "Vừa rơi hoặc ngã"
-  } as const;
-  // Giá trị lạ từ dữ liệu (robot / backend bản khác) không được làm vỡ cả trang
-  const motionLabel = MOTION_LABEL[status.motion_state || "stationary"] ?? MOTION_LABEL.stationary;
+  const nowMin = minutes(hhmm);
+  const nextToday = doses.find((d) => d.at >= hhmm);
+  const next = nextToday || doses[0] || null;
+  const passed = doses.filter((d) => d.at < hhmm).length;
+  const wait = next ? (minutes(next.at) - nowMin + 1440) % 1440 : 0;
+  const ring = next ? Math.max(4, 100 - (wait / 720) * 100) : 0;
+
+  const online = connection === "connected";
+
+  // Nét mặt của An đổi theo tình huống thật
+  const [poke, setPoke] = useState<number | null>(null);
+  const pokeTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(pokeTimer.current), []);
+  // Thẻ cuộn lên tới đầu trang thì đầu trang có nền kính cho dễ đọc
+  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
+    const app = e.currentTarget.closest<HTMLElement>(".an-app");
+    if (app) app.dataset.scrolled = String(e.currentTarget.scrollTop > 330);
+  };
+
+  const handlePoke = () => {
+    setPoke((p) => ((p ?? Math.floor(Math.random() * POKES.length)) + 1) % POKES.length);
+    clearTimeout(pokeTimer.current);
+    pokeTimer.current = setTimeout(() => setPoke(null), 2600);
+  };
+
+  let face = 0;
+  let say = next ? (nextToday ? `${next.isMed ? "Cữ thuốc" : "Cữ nhắc"} ${next.at}, An canh rồi.` : "Hôm nay xong hết cữ rồi.") : "Thêm giờ uống thuốc để An nhắc nha.";
+  if (next && nextToday && wait <= 15) face = next.isMed ? 5 : 11;
+  if (connection === "never") [face, say] = [20, "An chưa kết nối lần nào."];
+  if (connection === "disconnected") [face, say] = [7, `Mất kết nối, lần cuối ${timeAgo(status.last_active, now)}.`];
+  if (poke !== null) [face, say] = POKES[poke];
+  if (isCritical) [face, say] = [6, "Gọi ông bà ngay giúp An!"];
 
   return (
-    <div className="an-home select-none">
-      {/* Còi báo động ngã */}
+    <div className="an-home select-none" onScroll={handleScroll}>
       <EmergencySirenSound isActive={isCritical} />
+      <RoomStage face={face} say={say} />
 
-      <div className="grid gap-3 lg:gap-4 lg:col-start-2">
-        {isCritical && (
-          <div role="alert" className="an-card !bg-red-600 text-white grid gap-3">
-            <div className="flex items-center gap-3">
-              <AnFace n={15} className="w-20" />
-              <p className="font-head font-bold text-lg leading-tight">{status.fall_detected ? "Có thể ông bà vừa ngã" : "Ông bà bấm nút SOS"}</p>
+      {/* Chỗ trống để thấy An trong phòng: chạm vào là An phản ứng */}
+      <button type="button" className="an-poke" onClick={handlePoke} aria-label="Chạm vào An" />
+
+      <div className="an-col">
+        {isCritical ? (
+          <section role="alert" className="an-sosbox">
+            <h2>{status.fall_detected ? "Có thể ông bà vừa ngã" : "Ông bà bấm nút SOS"}</h2>
+            <p>Gọi cho ông bà trước. Không ai nghe máy thì gọi 115.</p>
+            <div>
+              <a href="tel:115"><PhoneCall className="w-4 h-4" /> Gọi 115</a>
+              <button type="button" onClick={handleResetSOS}>Đã ổn, tắt còi</button>
             </div>
-            <div className="grid grid-cols-2 gap-2 text-sm font-bold">
-              <a href="tel:115" className="min-h-[48px] grid place-items-center bg-white text-red-600 rounded-xl">Gọi 115</a>
-              <button onClick={handleResetSOS} className="min-h-[48px] bg-red-700 rounded-xl">Đã ổn, tắt còi</button>
-            </div>
-          </div>
+          </section>
+        ) : (
+          <ul className="an-chips">
+            {online && status.battery != null && <li><Battery className="w-4 h-4" /> Pin {status.battery}%</li>}
+            <li><Wifi className="w-4 h-4" /> {online ? (viaLte(status) ? "Đang dùng 4G" : "WiFi ổn") : "Mất kết nối"}</li>
+            {online && <li><Footprints className="w-4 h-4" /> {MOTION_LABEL[status.motion_state || "stationary"] ?? MOTION_LABEL.stationary}</li>}
+            {online && <li><MapPin className="w-4 h-4" /> {gpsHasSignal(status, now) ? "Có GPS" : "Chưa có GPS"}</li>}
+          </ul>
         )}
 
-        {/* Cữ nhắc kế tiếp */}
-        <Link href="/schedules" className="an-next">
-          <div className="min-w-0">
-            {nextSchedule ? (
-              <>
-                <p className="text-xs font-bold">Cữ kế tiếp</p>
-                <time>{nextSchedule.time_of_day}</time>
-                <p className="text-sm font-bold line-clamp-2">{nextSchedule.title}</p>
-                <p className="text-xs font-semibold mt-1">Hôm nay đã qua {passedTodayCount} trong {sortedCandidates.length} cữ</p>
-              </>
-            ) : (
-              <>
-                <p className="font-head font-bold text-xl leading-tight">Chưa có lịch nhắc</p>
-                <p className="text-sm font-semibold mt-1">Thêm giờ uống thuốc để An nhắc ông bà.</p>
-              </>
-            )}
-          </div>
-          <AnFace n={!nextSchedule ? 16 : nextSchedule.isMed ? 5 : 11} />
+        <Link href="/schedules" className="an-dose">
+          {next ? (
+            <>
+              <span className="ring" style={{ "--p": `${ring}%` } as React.CSSProperties}><AnFace n={next.isMed ? 5 : 11} /></span>
+              <span className="txt">
+                <small>{nextToday ? untilText(wait) : "Cữ đầu tiên ngày mai"}</small>
+                <time>{next.at}</time>
+                <b>{next.title}</b>
+              </span>
+            </>
+          ) : (
+            <span className="txt"><b className="big">Chưa có lịch nhắc</b><small>Thêm giờ uống thuốc để An nhắc ông bà.</small></span>
+          )}
+        </Link>
+
+        <section className="an-glass an-day" aria-label="Các cữ hôm nay">
+          <h3>Hôm nay <span>{doses.length ? `đã qua ${passed} trong ${doses.length} cữ` : "chưa có cữ nào"}</span></h3>
+          <ol>
+            {!places.some((p) => Math.abs(p - toPercent(nowMin)) < 6) && <li className="now" style={{ left: `${toPercent(nowMin)}%` }} />}
+            {doses.map((d, i) => (
+              <li key={`${d.at}-${d.title}-${i}`} className={d.at < hhmm ? "past" : d === next ? "next" : ""} title={d.title} style={{ left: `${places[i]}%` }}>
+                <time>{d.at}</time>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <Link href="/medical-record" className="an-glass an-who">
+          <AnFace n={10} className="w-16" />
+          <span>
+            <b>{record?.full_name || "Chưa có tên"}</b>
+            <small>{[record?.age ? `${record.age} tuổi` : "", record?.blood_type ? `nhóm máu ${record.blood_type}` : ""].filter(Boolean).join(", ") || "Mở sổ y bạ để điền"}</small>
+          </span>
+          <ChevronRight className="w-5 h-5" />
+          {(record?.allergies || !!record?.chronic_conditions?.length) && (
+            <dl>
+              {record?.allergies && <div><dt>Dị ứng</dt><dd>{record.allergies}</dd></div>}
+              {!!record?.chronic_conditions?.length && <div><dt>Bệnh nền</dt><dd>{record.chronic_conditions.join(", ")}</dd></div>}
+            </dl>
+          )}
         </Link>
       </div>
 
-      {/* Bản đồ vị trí robot */}
-      <div className="map min-h-[240px] flex flex-col">
-        <LiveGoogleMap
-          latitude={status.latitude}
-          longitude={status.longitude}
-          hasPosition={hasRealPosition(status)}
-          hasSignal={gpsHasSignal(status, now)}
-          isOnline={connection === "connected"}
-          fallDetected={isCritical}
-          height="h-full min-h-[240px]"
-        />
-      </div>
-
-      {/* Người được chăm. Huyết áp là số nền trong sổ y bạ (robot không đo nhịp tim nên không hiện) */}
-      <Link href="/medical-record" className="an-card block lg:col-start-2 lg:self-start">
-        <div className="flex items-center gap-3">
-          <UserAvatar type="patient" patientType={patientRecord?.target_type || "elderly"} size="md" className="!w-14 !h-14 !text-2xl !border-0" />
-          <div className="min-w-0 flex-1">
-            <h2 className="an-h !block truncate">{patientRecord?.full_name || "Chưa có tên"}</h2>
-            <p className="text-xs text-slate-600 font-semibold">
-              {patientRecord?.age ? `${patientRecord.age} tuổi, ` : ""}nhóm máu {patientRecord?.blood_type || "chưa rõ"}
-            </p>
-          </div>
-          <ChevronRight className="w-5 h-5 text-slate-500 flex-shrink-0" />
+      <div className="an-col">
+        <div className="an-mapbox">
+          <LiveGoogleMap
+            latitude={status.latitude}
+            longitude={status.longitude}
+            hasPosition={hasRealPosition(status)}
+            hasSignal={gpsHasSignal(status, now)}
+            isOnline={online}
+            fallDetected={isCritical}
+            height="h-full"
+          />
         </div>
-        <dl className="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-200">
-          <div>
-            <dt className="text-xs text-slate-600 font-semibold">Huyết áp nền</dt>
-            <dd className="font-head font-bold text-xl leading-tight mt-1">
-              {systolic && diastolic ? `${systolic}/${diastolic}` : <span className="text-sm">Chưa có</span>}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-slate-600 font-semibold">Robot</dt>
-            <dd className="text-sm font-bold mt-1">{connection === "connected" ? motionLabel : "Chưa kết nối"}</dd>
-          </div>
-        </dl>
-      </Link>
+
+        <section className="an-glass an-logs">
+          <h3>Mới đây <Link href="/alerts">Xem hết</Link></h3>
+          {logs.length ? (
+            <ul>
+              {logs.map((log, i) => (
+                <li key={log.id || i}>
+                  <AnFace n={alertFace(log.event_type, log.severity)} className="w-12" />
+                  <span><b>{alertName(log.event_type)}</b><small>{timeAgo(log.timestamp, now)}</small></span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>Chưa có gì phải lo. An sẽ ghi lại ở đây mỗi lần báo.</p>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

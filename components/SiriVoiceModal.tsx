@@ -380,7 +380,7 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
           title="Mở toàn màn hình hội thoại chat"
         >
           <MessageSquare className="w-4 h-4" />
-          <span className="hidden sm:inline">Mở Chat</span>
+          <span className="hidden">Mở Chat</span>
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>

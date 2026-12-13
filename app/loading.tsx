@@ -2,5 +2,5 @@ import React from "react";
 import LoadingScreen from "@/components/LoadingScreen";
 
 export default function Loading() {
-  return <LoadingScreen />;
+  return <div className="an-late"><LoadingScreen /></div>;
 }

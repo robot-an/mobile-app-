@@ -17,6 +17,7 @@ import {
 import { RobotProvider } from "@/lib/robot-context";
 import LoadingScreen from "@/components/LoadingScreen";
 import LoginScreen from "@/components/LoginScreen";
+import { createPortal } from "react-dom";
 import { Capacitor } from "@capacitor/core";
 import dynamic from "next/dynamic";
 import SetupWizard from "@/components/SetupWizard";
@@ -40,8 +41,14 @@ function wantsLandingFirst(): boolean {
 
 function SignedOut() {
   const [landing, setLanding] = useState(wantsLandingFirst);
+  // Trang giới thiệu là trang web toàn màn hình, nên đưa ra ngoài khung điện thoại của app
   return landing ? (
-    <AnLanding onLogin={() => setLanding(false)} />
+    createPortal(
+      <div className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-white">
+        <AnLanding onLogin={() => setLanding(false)} />
+      </div>,
+      document.body
+    )
   ) : (
     <LoginScreen onBack={Capacitor.isNativePlatform() ? undefined : () => setLanding(true)} />
   );

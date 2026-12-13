@@ -5,7 +5,6 @@ import {
   Check,
   CheckCircle,
   Heart,
-  Activity,
   AlertTriangle,
   Phone,
   User,
@@ -16,7 +15,8 @@ import {
   Building,
   ShieldAlert,
   Link2,
-  FileCheck2
+  FileCheck2,
+  Pill
 } from "lucide-react";
 import {
   MedicalRecord,
@@ -33,33 +33,25 @@ import {
 } from "@/lib/firebase";
 import { backendFetch } from "@/lib/backend";
 import { useRobotId } from "@/lib/robot-context";
+import SegTabs, { SegItem, SlidePane } from "@/components/SegTabs";
 import { useHeaderAction } from "@/lib/header-action-context";
 import ImportLabLinkModal, { ParsedLabImport } from "@/components/ImportLabLinkModal";
 
-function mapLabResultsToBiometrics(results: ParsedLabImport["results"]) {
-  const biometrics: Record<string, number> = {};
-  const patterns: Array<[RegExp, string]> = [
-    [/cholesterol.*(toàn phần|total)/i, "cholesterol_total"],
-    [/ldl/i, "cholesterol_ldl"],
-    [/(glucose|đường huyết)/i, "blood_glucose_mmol"],
-    [/(nhịp tim|heart rate)/i, "heart_rate_bpm"],
-    [/spo2|sp02|bão hòa oxy/i, "spo2_percent"]
-  ];
-  for (const r of results || []) {
-    for (const [pattern, field] of patterns) {
-      if (pattern.test(r.name || "")) {
-        const num = parseFloat((r.value || "").replace(",", "."));
-        if (!isNaN(num)) biometrics[field] = num;
-      }
-    }
-  }
-  return biometrics;
-}
+type TabId = "personal" | "medical" | "medications" | "contraindications" | "contact";
+
+// Không có mục sinh hiệu: An không gắn cảm biến đo huyết áp, nhịp tim hay SpO2
+const TABS: SegItem<TabId>[] = [
+  { id: "personal", label: "Cá nhân", icon: User },
+  { id: "medical", label: "Bệnh lý", icon: Heart },
+  { id: "medications", label: "Thuốc", icon: Pill },
+  { id: "contraindications", label: "Kiêng kỵ", icon: ShieldAlert },
+  { id: "contact", label: "Liên hệ", icon: Phone }
+];
 
 export default function MobileMedicalRecordPage() {
   const robotId = useRobotId();
 
-  const [activeTab, setActiveTab] = useState<"personal" | "medical" | "biometrics" | "medications" | "contraindications" | "contact">("personal");
+  const [activeTab, setActiveTab] = useState<TabId>("personal");
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -88,13 +80,6 @@ export default function MobileMedicalRecordPage() {
     medication_schedule: "",
     medications_list: [],
     contraindications: [],
-    baseline_biometrics: {
-      blood_pressure_systolic: 120,
-      blood_pressure_diastolic: 80,
-      heart_rate_bpm: 75,
-      spo2_percent: 98,
-      temperature_c: 36.6
-    },
     primary_doctor: {
       name: "",
       hospital: "",
@@ -139,20 +124,6 @@ export default function MobileMedicalRecordPage() {
         phone: prev.primary_doctor?.phone || "",
         specialty: prev.primary_doctor?.specialty || "",
         ...prev.primary_doctor,
-        [field]: value
-      }
-    }));
-  };
-
-  const handleBiometricChange = (field: string, value: number) => {
-    setFormData((prev) => ({
-      ...prev,
-      baseline_biometrics: {
-        blood_pressure_systolic: 120,
-        blood_pressure_diastolic: 70,
-        heart_rate_bpm: 80,
-        spo2_percent: 98,
-        ...prev.baseline_biometrics,
         [field]: value
       }
     }));
@@ -224,7 +195,6 @@ export default function MobileMedicalRecordPage() {
 
   const handleImported = (parsed: ParsedLabImport) => {
     const currentYear = new Date().getFullYear();
-    const mappedBiometrics = mapLabResultsToBiometrics(parsed.results);
 
     setFormData((prev) => ({
       ...prev,
@@ -240,10 +210,6 @@ export default function MobileMedicalRecordPage() {
         hospital: parsed.facility || prev.primary_doctor?.hospital || "",
         phone: prev.primary_doctor?.phone || "",
         specialty: prev.primary_doctor?.specialty || ""
-      },
-      baseline_biometrics: {
-        ...(prev.baseline_biometrics as any),
-        ...mappedBiometrics
       }
     }));
 
@@ -251,10 +217,6 @@ export default function MobileMedicalRecordPage() {
     setShowImportModal(false);
     setActiveTab("personal");
   };
-
-  const weight = formData.baseline_biometrics?.weight_kg || 0;
-  const heightM = (formData.baseline_biometrics?.height_cm || 0) / 100;
-  const bmi = weight > 0 && heightM > 0 ? (weight / (heightM * heightM)).toFixed(1) : "—";
 
   const saveRecord = async () => {
     setSaving(true);
@@ -338,7 +300,7 @@ export default function MobileMedicalRecordPage() {
         <div className="p-3 bg-blue-50/70 border border-blue-100 rounded-xl flex items-center gap-2.5 flex-shrink-0">
           <FileCheck2 className="w-4 h-4 text-medical-blue flex-shrink-0" />
           <p className="text-2xs font-semibold text-slate-700 flex-1">
-            Đã điền {pendingLabImport.results?.length || 0} chỉ số từ phiếu xét nghiệm — kiểm tra lại rồi bấm Lưu ở góc trên để ghi vào sổ y bạ.
+            Đã đọc phiếu xét nghiệm. Kiểm tra lại rồi bấm Lưu ở góc trên. Kết quả gốc ({pendingLabImport.results?.length || 0} dòng) được cất kèm sổ y bạ.
           </p>
         </div>
       ) : (
@@ -352,65 +314,10 @@ export default function MobileMedicalRecordPage() {
         </button>
       )}
 
-      {/* Tabs: moi tab chi hien thi dung 1 nhom du lieu, khong can cuon nhieu */}
-      <div className="grid grid-cols-3 lg:grid-cols-6 gap-1 p-1.5 bg-blue-200 rounded-2xl">
-        <button
-          type="button"
-          onClick={() => setActiveTab("personal")}
-          className={`min-h-[46px] px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 ${
-            activeTab === "personal" ? "bg-slate-900 text-white" : "text-slate-700 hover:text-slate-900"
-          }`}
-        >
-          <span>Cá nhân</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("medical")}
-          className={`min-h-[46px] px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 ${
-            activeTab === "medical" ? "bg-slate-900 text-white" : "text-slate-700 hover:text-slate-900"
-          }`}
-        >
-          <span>Bệnh lý</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("biometrics")}
-          className={`min-h-[46px] px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 ${
-            activeTab === "biometrics" ? "bg-slate-900 text-white" : "text-slate-700 hover:text-slate-900"
-          }`}
-        >
-          <span>Sinh hiệu</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("medications")}
-          className={`min-h-[46px] px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 ${
-            activeTab === "medications" ? "bg-slate-900 text-white" : "text-slate-700 hover:text-slate-900"
-          }`}
-        >
-          <span>Thuốc ({formData.medications_list?.length || 0})</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("contraindications")}
-          className={`min-h-[46px] px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 ${
-            activeTab === "contraindications" ? "bg-slate-900 text-white" : "text-slate-700 hover:text-slate-900"
-          }`}
-        >
-          <span>Kiêng kỵ</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("contact")}
-          className={`min-h-[46px] px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 ${
-            activeTab === "contact" ? "bg-slate-900 text-white" : "text-slate-700 hover:text-slate-900"
-          }`}
-        >
-          <span>Liên hệ</span>
-        </button>
-      </div>
+      <SegTabs label="Các mục trong sổ y bạ" items={TABS} value={activeTab} onChange={setActiveTab} />
 
       {/* Form */}
+      <SlidePane index={TABS.findIndex((t) => t.id === activeTab)}>
       <form onSubmit={handleSubmit} className="an-card space-y-4">
         
         {/* TAB 1: CA NHAN - chi thong tin dinh danh, khong lien quan benh ly */}
@@ -509,7 +416,7 @@ export default function MobileMedicalRecordPage() {
               <label className="block text-2xs font-bold text-slate-600">
                 Mã hồ sơ
               </label>
-              <div className="grid sm:grid-cols-3 gap-2">
+              <div className="grid gap-2">
                 <div>
                   <label className="block text-2xs font-bold text-slate-500 mb-0.5">Mã BN nội bộ</label>
                   <input
@@ -619,177 +526,6 @@ export default function MobileMedicalRecordPage() {
                 placeholder="VD: Dị ứng hành lá, dị ứng Penicillin..."
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 bg-slate-50 focus:border-medical-blue focus:ring-0"
               />
-            </div>
-          </div>
-        )}
-
-        {/* TAB 3: SINH HIỆU */}
-        {activeTab === "biometrics" && (
-          <div className="space-y-3 flex-1">
-            <div className="p-2.5 bg-blue-50/80 rounded-xl flex items-center space-x-2 text-xs text-slate-800 font-medium">
-              <Activity className="w-4 h-4 text-medical-blue flex-shrink-0" />
-              <span>Chỉ số sinh hiệu nền đối chiếu khi Robot phân tích sức khỏe và đo đạc.</span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
-              <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-2xs font-bold text-slate-500">
-                  Huyết áp trên
-                </label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    value={formData.baseline_biometrics?.blood_pressure_systolic || 120}
-                    onChange={(e) => handleBiometricChange("blood_pressure_systolic", parseInt(e.target.value) || 120)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-white"
-                  />
-                  <span className="text-2xs text-slate-500 font-medium">mmHg</span>
-                </div>
-              </div>
-
-              <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-2xs font-bold text-slate-500">
-                  Huyết áp dưới
-                </label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    value={formData.baseline_biometrics?.blood_pressure_diastolic || 70}
-                    onChange={(e) => handleBiometricChange("blood_pressure_diastolic", parseInt(e.target.value) || 70)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-white"
-                  />
-                  <span className="text-2xs text-slate-500 font-medium">mmHg</span>
-                </div>
-              </div>
-
-              <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-2xs font-bold text-slate-500">
-                  Nhịp tim
-                </label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    value={formData.baseline_biometrics?.heart_rate_bpm || 82}
-                    onChange={(e) => handleBiometricChange("heart_rate_bpm", parseInt(e.target.value) || 82)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-white"
-                  />
-                  <span className="text-2xs text-slate-500 font-medium">BPM</span>
-                </div>
-              </div>
-
-              <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-2xs font-bold text-slate-500">
-                  Oxy SpO2
-                </label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    value={formData.baseline_biometrics?.spo2_percent || 99}
-                    onChange={(e) => handleBiometricChange("spo2_percent", parseInt(e.target.value) || 99)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-white"
-                  />
-                  <span className="text-2xs text-slate-500 font-medium">%</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5 pt-1 border-t border-slate-100">
-              <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-2xs font-bold text-slate-500">
-                  Đường huyết đói
-                </label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={formData.baseline_biometrics?.blood_glucose_mmol || ""}
-                    onChange={(e) => handleBiometricChange("blood_glucose_mmol", parseFloat(e.target.value) || 0)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-xs text-slate-900 bg-white"
-                  />
-                  <span className="text-2xs text-slate-500 font-medium">mmol/L</span>
-                </div>
-              </div>
-
-              <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-2xs font-bold text-slate-500">
-                  Thân nhiệt
-                </label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    step="0.1"
-                    value={formData.baseline_biometrics?.temperature_c || 36.6}
-                    onChange={(e) => handleBiometricChange("temperature_c", parseFloat(e.target.value) || 36.6)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-xs text-slate-900 bg-white"
-                  />
-                  <span className="text-2xs text-slate-500 font-medium">°C</span>
-                </div>
-              </div>
-
-              <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-2xs font-bold text-slate-500">
-                  Cholesterol
-                </label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={formData.baseline_biometrics?.cholesterol_total || ""}
-                    onChange={(e) => handleBiometricChange("cholesterol_total", parseFloat(e.target.value) || 0)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-xs text-slate-900 bg-white"
-                  />
-                  <span className="text-2xs text-slate-500 font-medium">mmol/L</span>
-                </div>
-              </div>
-
-              <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-2xs font-bold text-slate-500">
-                  Mỡ xấu LDL-C
-                </label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    step="0.01"
-                    value={formData.baseline_biometrics?.cholesterol_ldl || ""}
-                    onChange={(e) => handleBiometricChange("cholesterol_ldl", parseFloat(e.target.value) || 0)}
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-xs text-slate-900 bg-white"
-                  />
-                  <span className="text-2xs text-slate-500 font-medium">mmol/L</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-3 gap-2.5 pt-1 border-t border-slate-100 items-end">
-              <div>
-                <label className="block text-2xs font-bold text-slate-500 mb-1">Cân nặng</label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    value={formData.baseline_biometrics?.weight_kg || ""}
-                    onChange={(e) => handleBiometricChange("weight_kg", parseFloat(e.target.value) || 0)}
-                    className="w-full px-2 py-2 rounded-xl border border-slate-300 font-bold text-xs bg-slate-50"
-                  />
-                  <span className="text-2xs text-slate-500">kg</span>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-2xs font-bold text-slate-500 mb-1">Chiều cao</label>
-                <div className="flex items-center gap-1">
-                  <input
-                    type="number"
-                    value={formData.baseline_biometrics?.height_cm || ""}
-                    onChange={(e) => handleBiometricChange("height_cm", parseInt(e.target.value) || 0)}
-                    className="w-full px-2 py-2 rounded-xl border border-slate-300 font-bold text-xs bg-slate-50"
-                  />
-                  <span className="text-2xs text-slate-500">cm</span>
-                </div>
-              </div>
-
-              <div className="p-2 rounded-xl bg-blue-50/80 text-center">
-                <span className="text-2xs font-bold text-slate-500 block">BMI</span>
-                <span className="text-xs font-black text-medical-blue leading-none">{bmi} kg/m²</span>
-              </div>
             </div>
           </div>
         )}
@@ -1018,6 +754,7 @@ export default function MobileMedicalRecordPage() {
         )}
 
       </form>
+      </SlidePane>
 
       {showImportModal && (
         <ImportLabLinkModal onClose={() => setShowImportModal(false)} onImported={handleImported} />

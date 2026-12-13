@@ -2,21 +2,13 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import {
-  Clock,
-  CalendarCheck2,
+  BookText,
+  Check,
   Plus,
-  Pill,
-  Droplet,
-  Activity,
-  Sparkles,
-  CheckCircle2,
-  X,
+  Save,
   Trash2,
   Volume2,
-  Calendar,
-  Save,
-  Check,
-  BookText
+  X
 } from "lucide-react";
 import {
   CareSchedule,
@@ -33,6 +25,8 @@ import {
   where
 } from "@/lib/firebase";
 import { useRobotId } from "@/lib/robot-context";
+import AnFace from "@/components/AnFace";
+import SegTabs, { SegItem, SlidePane } from "@/components/SegTabs";
 
 export default function SchedulesPage() {
   const robotId = useRobotId();
@@ -67,20 +61,10 @@ export default function SchedulesPage() {
       voice_prompt_template: "Bác ơi, đã đến giờ uống 1 viên Aspirin 81mg sau bữa tối rồi ạ!",
       is_active: true,
       days_of_week: [1, 2, 3, 4, 5, 6, 7]
-    },
-    {
-      id: "sched_04",
-      robot_id: robotId,
-      title: "Đo huyết áp & Nhịp tim tối",
-      schedule_type: "VITALS_CHECK",
-      time_of_day: "20:30",
-      voice_prompt_template: "Cháu Kiến An nhắc Bác ngồi nghỉ và đo lại huyết áp tối nay nhé ạ!",
-      is_active: true,
-      days_of_week: [1, 2, 3, 4, 5, 6, 7]
     }
   ]);
 
-  const [completedList, setCompletedList] = useState<string[]>(["sched_01"]);
+  const [completedList, setCompletedList] = useState<string[]>([]);
   const [filterType, setFilterType] = useState<string>("ALL");
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
   const [medicalRecord, setMedicalRecord] = useState<MedicalRecord | null>(null);
@@ -94,7 +78,7 @@ export default function SchedulesPage() {
 
   // Form state thêm mới
   const [newTitle, setNewTitle] = useState("");
-  const [newType, setNewType] = useState<"MEDICATION" | "HYDRATION" | "VITALS_CHECK" | "SPEECH_LESSON">("MEDICATION");
+  const [newType, setNewType] = useState<"MEDICATION" | "HYDRATION" | "SPEECH_LESSON">("MEDICATION");
   const [newTime, setNewTime] = useState("09:00");
   const [newPrompt, setNewPrompt] = useState("");
   const [saving, setSaving] = useState(false);
@@ -249,181 +233,107 @@ export default function SchedulesPage() {
     return s.schedule_type === filterType;
   });
 
-  const adherencePercent = schedules.length > 0
-    ? Math.round((completedList.length / schedules.length) * 100)
-    : 100;
+  // Ô lọc chỉ đếm những cữ còn tồn tại, tránh tỷ lệ vượt 100%
+  const doneCount = schedules.filter((s) => completedList.includes(s.id)).length;
+  const adherencePercent = schedules.length > 0 ? Math.round((doneCount / schedules.length) * 100) : 0;
 
-  const getTypeIcon = (type: string) => {
-    switch (type) {
-      case "MEDICATION":
-        return <Pill className="w-3.5 h-3.5 text-medical-blue" />;
-      case "HYDRATION":
-        return <Droplet className="w-3.5 h-3.5 text-cyan-600" />;
-      case "VITALS_CHECK":
-        return <Activity className="w-3.5 h-3.5 text-red-500" />;
-      default:
-        return <Sparkles className="w-3.5 h-3.5 text-amber-500" />;
-    }
+  const TYPE: Record<string, { name: string; face: number }> = {
+    MEDICATION: { name: "Thuốc", face: 5 },
+    HYDRATION: { name: "Nước", face: 4 },
+    SPEECH_LESSON: { name: "Học nói", face: 3 }
   };
+  // Cữ đo huyết áp hoặc bài tập lưu từ bản cũ vẫn hiện, dưới tên chung
+  const typeOf = (type: string) => TYPE[type] ?? { name: "Việc khác", face: 11 };
 
-  const getTypeName = (type: string) => {
-    switch (type) {
-      case "MEDICATION":
-        return "Thuốc uống";
-      case "HYDRATION":
-        return "Nước uống";
-      case "VITALS_CHECK":
-        return "Sinh hiệu";
-      default:
-        return "Bài tập";
-    }
-  };
+  const PARTS = [
+    { name: "Sáng", from: "00:00", to: "11:00" },
+    { name: "Trưa và chiều", from: "11:00", to: "18:00" },
+    { name: "Tối", from: "18:00", to: "24:00" }
+  ];
+  const sorted = [...filtered].sort((a, b) => a.time_of_day.localeCompare(b.time_of_day));
+  const FILTERS: SegItem<string>[] = [
+    { id: "ALL", label: `Tất cả (${schedules.length})` },
+    { id: "MEDICATION", label: "Thuốc" },
+    { id: "HYDRATION", label: "Nước" },
+    { id: "SPEECH_LESSON", label: "Học nói" }
+  ];
 
   return (
-    <div className="an-page">
-      {/* Ghi chú nguồn dữ liệu: cữ thuốc lấy tự động từ Sổ Y Bạ, còn lại tự thêm tay */}
-      <div className="p-2.5 bg-blue-50/80 rounded-xl flex items-center space-x-2 text-2xs text-slate-700 font-medium">
-        <BookText className="w-3.5 h-3.5 text-medical-blue flex-shrink-0" />
-        <span>Giờ uống thuốc lấy từ sổ y bạ. Cữ nước, đo huyết áp, bài học thì bạn tự thêm.</span>
-      </div>
-
-      {/* Thanh Tiến Độ & Nút Thêm Lịch Nhanh */}
-      <div className="an-card flex items-center justify-between">
-        <div>
-          <span className="text-2xs font-bold text-slate-500">
-            Tiến độ hôm nay
+    <div className="an-page an-split select-none">
+      <aside className="an-aside">
+        <div className="an-card an-ringcard">
+          <span className="ring" style={{ "--p": `${adherencePercent}%` } as React.CSSProperties}>
+            <AnFace n={schedules.length && doneCount === schedules.length ? 18 : 5} />
           </span>
-          <div className="flex items-baseline space-x-1.5 mt-0.5">
-            <span className="font-head text-3xl font-extrabold tracking-tight text-slate-900">{adherencePercent}%</span>
-            <span className="text-xs text-slate-500 font-medium">
-              ({completedList.length}/{schedules.length} cữ)
-            </span>
+          <div>
+            <b>{doneCount}/{schedules.length}</b>
+            <span>cữ đã xong hôm nay</span>
           </div>
         </div>
 
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="py-2 px-3 bg-medical-blue hover:bg-medical-hover text-white rounded-xl shadow-xs flex items-center space-x-1 text-xs font-bold active:scale-95 transition-transform"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Thêm lịch</span>
+        <button type="button" onClick={() => setShowAddModal(true)} className="an-btn">
+          <Plus className="w-5 h-5" /> Thêm lịch
         </button>
-      </div>
 
-      {/* 2. Bộ Lọc Loại Lịch Nhắc */}
-      <div className="an-seg">
-        <button
-          onClick={() => setFilterType("ALL")}
-          aria-pressed={filterType === "ALL"}
-        >
-          Tất cả ({schedules.length})
-        </button>
-        <button
-          onClick={() => setFilterType("MEDICATION")}
-          aria-pressed={filterType === "MEDICATION"}
-        >
-          Thuốc uống
-        </button>
-        <button
-          onClick={() => setFilterType("HYDRATION")}
-          aria-pressed={filterType === "HYDRATION"}
-        >
-          Nước uống
-        </button>
-        <button
-          onClick={() => setFilterType("VITALS_CHECK")}
-          aria-pressed={filterType === "VITALS_CHECK"}
-        >
-          Sinh hiệu
-        </button>
-      </div>
+        <SegTabs label="Lọc loại cữ nhắc" items={FILTERS} value={filterType} onChange={setFilterType} />
 
-      {/* 3. Danh Sách Cữ Thuốc & Nhắc Nhở */}
-      <div className="space-y-3 an-two">
-        {filtered.map((sched) => {
-          const isDone = completedList.includes(sched.id);
+        <p className="an-tip">
+          <BookText className="w-4 h-4" /> Giờ uống thuốc lấy từ sổ y bạ. Cữ nước, bài học thì bạn tự thêm.
+        </p>
+      </aside>
 
+      <SlidePane index={FILTERS.findIndex((f) => f.id === filterType)} className="an-main">
+        {sorted.length === 0 && (
+          <div className="an-card text-center !py-12">
+            <AnFace n={16} className="w-32 mx-auto" />
+            <p className="font-head font-bold text-lg mt-4">Chưa có cữ nào ở mục này</p>
+          </div>
+        )}
+        {PARTS.map((part) => {
+          const list = sorted.filter((s) => s.time_of_day >= part.from && s.time_of_day < part.to);
+          if (!list.length) return null;
           return (
-            <div
-              key={sched.id}
-              className={`an-card transition-all flex flex-col space-y-3 ${
-                isDone 
-                  ? "!bg-emerald-100" 
-                  : ""
-              }`}
-            >
-              {/* Row 1: Time + Category + Switch */}
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="font-head text-2xl font-extrabold tracking-tight text-slate-900">
-                    {sched.time_of_day}
-                  </span>
-                  <span className="flex items-center space-x-1 text-2xs font-bold px-2 py-0.5 rounded-md bg-slate-50 text-slate-700 border border-slate-200">
-                    {getTypeIcon(sched.schedule_type)}
-                    <span>{getTypeName(sched.schedule_type)}</span>
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-1 flex-shrink-0">
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={sched.is_active}
-                      onChange={() => toggleActive(sched.id, sched.is_active)}
-                      className="sr-only peer"
-                    />
-                    <div className="an-toggle"></div>
-                  </label>
-                  {sched.source !== "medical_record" && (
-                    <button
-                      onClick={() => handleDelete(sched.id)}
-                      className="w-11 h-11 grid place-items-center text-slate-500 hover:text-red-600 transition-colors"
-                      title="Xóa cữ này"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Row 2: Title & Voice Prompt */}
-              <div>
-                <div className="flex items-center gap-1.5">
-                  <p className={`text-sm font-bold ${isDone ? "line-through text-slate-500" : "text-slate-900"}`}>
-                    {sched.title}
-                  </p>
-                  {sched.source === "medical_record" && (
-                    <span
-                      title="Tự động lấy từ sổ y bạ - sửa trong sổ y bạ để thay đổi"
-                      className="inline-flex items-center gap-0.5 text-2xs font-bold text-medical-blue bg-blue-50 px-1.5 py-0.5 rounded-md flex-shrink-0"
-                    >
-                      <BookText className="w-2.5 h-2.5" /> sổ y bạ
-                    </span>
-                  )}
-                </div>
-                <p className="text-2xs text-slate-500 font-medium flex items-start gap-1 mt-1 bg-slate-50 p-2 rounded-lg border border-slate-100">
-                  <Volume2 className="w-3 h-3 text-medical-blue flex-shrink-0 mt-0.5" />
-                  <span>&quot;{sched.voice_prompt_template}&quot;</span>
-                </p>
-              </div>
-
-              {/* Row 3: Nút Xác Nhận Hoàn Thành */}
-              <button
-                type="button"
-                onClick={() => toggleComplete(sched.id)}
-                className={`w-full py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center space-x-1.5 transition-transform active:scale-98 ${
-                  isDone
-                    ? "bg-emerald-100 text-emerald-900 border border-emerald-300"
-                    : "bg-medical-blue hover:bg-medical-hover text-white shadow-xs"
-                }`}
-              >
-                <CheckCircle2 className={`w-4 h-4 ${isDone ? "text-emerald-700" : "text-white"}`} />
-                <span>{isDone ? "Đã uống, bấm để hủy" : "Đã uống"}</span>
-              </button>
-            </div>
+            <section key={part.name} className="an-card an-list">
+              <h2>{part.name}</h2>
+              <ul>
+                {list.map((sched) => {
+                  const isDone = completedList.includes(sched.id);
+                  return (
+                    <li key={sched.id} className={`${isDone ? "done" : ""} ${sched.is_active ? "" : "off"}`}>
+                      <time>{sched.time_of_day}</time>
+                      <AnFace n={isDone ? 18 : typeOf(sched.schedule_type).face} className="w-14" />
+                      <div className="grow">
+                        <b>{sched.title}</b>
+                        <p>
+                          <Volume2 className="w-3.5 h-3.5" />
+                          {sched.voice_prompt_template}
+                        </p>
+                      </div>
+                      <em title={sched.source === "medical_record" ? "Lấy từ sổ y bạ, sửa trong sổ y bạ để thay đổi" : undefined}>
+                        {sched.source === "medical_record" ? "Từ sổ y bạ" : typeOf(sched.schedule_type).name}
+                      </em>
+                      <div className="act">
+                        <button type="button" className="an-check" aria-pressed={isDone} onClick={() => toggleComplete(sched.id)}>
+                          <Check className="w-4 h-4" strokeWidth={3} /> {isDone ? "Đã xong" : "Đánh dấu xong"}
+                        </button>
+                        <label className="relative inline-flex items-center cursor-pointer" title={sched.is_active ? "An đang nhắc cữ này" : "Đang tắt nhắc"}>
+                          <input type="checkbox" checked={sched.is_active} onChange={() => toggleActive(sched.id, sched.is_active)} className="sr-only peer" aria-label={`Nhắc cữ ${sched.title}`} />
+                          <div className="an-toggle"></div>
+                        </label>
+                        {sched.source !== "medical_record" ? (
+                          <button type="button" onClick={() => handleDelete(sched.id)} className="an-del" title="Xóa cữ này" aria-label={`Xóa cữ ${sched.title}`}>
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        ) : <span className="an-del" aria-hidden="true" />}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           );
         })}
-      </div>
+      </SlidePane>
 
       {/* Modal Thêm Lịch Nhắc Mới */}
       {showAddModal && (
@@ -468,7 +378,6 @@ export default function SchedulesPage() {
                   >
                     <option value="MEDICATION">Thuốc uống</option>
                     <option value="HYDRATION">Nước uống</option>
-                    <option value="VITALS_CHECK">Sinh hiệu</option>
                     <option value="SPEECH_LESSON">Học nói</option>
                   </select>
                 </div>

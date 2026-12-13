@@ -41,7 +41,7 @@ export default function AnLanding({ onLogin }: AnLandingProps) {
          <a className="card c1" href="#thu" data-go="med"><u><i data-f="5" /></u><h2>Nhắc thuốc</h2><p>Quên thì An nhắc lại. Vẫn quên thì An nhắn bạn.</p></a>
          <a className="card c2" href="#thu" data-go="chat"><u><i data-f="8" /></u><h2>Trò chuyện</h2><p>Nói tiếng Việt, hỏi gì cũng đáp, và hay trêu.</p></a>
          <a className="card c3" href="#thu" data-go="sos"><u><i data-f="6" /></u><h2>Nút SOS</h2><p>Giữ 3 giây, An đếm ngược rồi báo người nhà.</p></a>
-         <a className="card c4" href="#tai"><u><i data-f="18" /></u><h2>Sổ y bạ</h2><p>Lịch thuốc, huyết áp và hồ sơ khám nằm một chỗ.</p></a>
+         <a className="card c4" href="#tai"><u><i data-f="18" /></u><h2>Sổ y bạ</h2><p>Lịch thuốc, dị ứng và hồ sơ khám nằm một chỗ.</p></a>
         </div>
        </div>
       </header>

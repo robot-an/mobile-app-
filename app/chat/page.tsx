@@ -446,9 +446,9 @@ export default function MobileChatPage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden pb-[calc(86px+env(safe-area-inset-bottom))] lg:pb-0">
+    <div className="an-chat">
       {/* 1. THANH ĐIỀU KHIỂN CHAT CỐ ĐỊNH PHÍA TRÊN */}
-      <div className="bg-white px-4 lg:px-8 pb-3 flex items-center justify-between shadow-xs flex-shrink-0 z-10">
+      <div className="bg-white px-4 pb-3 flex items-center justify-between shadow-xs flex-shrink-0 z-10">
         <div className="flex items-center space-x-2">
           <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           <p className="text-xs font-bold text-slate-800">
@@ -482,7 +482,7 @@ export default function MobileChatPage() {
       </div>
 
       {/* 2. KHU VỰC CUỘN TIN NHẮN DUY NHẤT (OVERSCROLL CONTAIN) */}
-      <div className="flex-1 overflow-y-auto p-4 lg:px-[max(2rem,calc((100%-820px)/2))] space-y-4 overscroll-contain">
+      <div className="flex-1 overflow-y-auto p-4 space-y-4 overscroll-contain">
         {messages.map((msg) => (
           <div
             key={msg.id}
@@ -571,7 +571,7 @@ export default function MobileChatPage() {
           e.preventDefault();
           handleSend();
         }}
-        className="p-2.5 lg:px-[max(2rem,calc((100%-820px)/2))] lg:py-4 bg-white flex items-center gap-2 flex-shrink-0 z-10"
+        className="p-2.5 bg-white flex items-center gap-2 flex-shrink-0 z-10"
       >
         <button
           type="button"
@@ -613,7 +613,7 @@ export default function MobileChatPage() {
       {/* 5. SLIDEBAR TRONG KHUNG DI ĐỘNG (LỊCH SỬ CHAT + CLEAR CHAT + CẨM NANG)     */}
       {/* ========================================================================= */}
       {showSidebar && (
-        <div className="absolute inset-0 lg:left-auto lg:w-[420px] z-50 bg-white flex flex-col animate-slideRight">
+        <div className="absolute inset-0 z-50 bg-white flex flex-col animate-slideRight">
           
           {/* Header Slidebar */}
           <div className="p-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between flex-shrink-0">
@@ -631,7 +631,7 @@ export default function MobileChatPage() {
 
             <button
               onClick={() => setShowSidebar(false)}
-              className="p-1.5 rounded-xl hover:bg-slate-200 text-slate-600 transition-colors flex items-center gap-1 text-xs font-bold"
+              className=" p-1.5 rounded-xl hover:bg-slate-200 text-slate-600 transition-colors flex items-center gap-1 text-xs font-bold"
               title="Đóng menu"
             >
               <X className="w-4 h-4" />
@@ -679,7 +679,7 @@ export default function MobileChatPage() {
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-3 space-y-2 pb-28 lg:pb-3">
+                <div className="flex-1 overflow-y-auto p-3 space-y-2 pb-28">
                   {filteredSessions.length === 0 ? (
                     <div className="text-center py-12 text-slate-400 space-y-1.5">
                       <MessageSquare className="w-8 h-8 mx-auto opacity-40" />

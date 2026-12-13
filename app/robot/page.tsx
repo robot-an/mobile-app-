@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { auth, RobotStatus } from "@/lib/firebase";
 import { useRobotId } from "@/lib/robot-context";
-import AnFace from "@/components/AnFace";
+import AnFigure from "@/components/landing/AnFigure";
 import { useRobotStatus } from "@/lib/use-robot-status";
 import { gpsHasSignal, hasRealPosition, RobotConnection, timeAgo, viaLte } from "@/lib/robot-status";
 
@@ -58,7 +58,7 @@ function gpsText(status: RobotStatus, now: number): string {
   return hasRealPosition(status) ? "Mất tín hiệu" : "Chưa có";
 }
 
-function Tile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
+function Tile({ icon: Icon, label, value, level }: { icon: LucideIcon; label: string; value: string; level?: number | null }) {
   return (
     <div className="an-card flex items-center gap-2.5 min-w-0">
       <div className="w-9 h-9 rounded-xl bg-blue-50 text-medical-blue border border-blue-100 flex items-center justify-center flex-shrink-0">
@@ -68,6 +68,7 @@ function Tile({ icon: Icon, label, value }: { icon: LucideIcon; label: string; v
         <p className="text-2xs font-medium text-slate-500">{label}</p>
         <p className="text-sm font-bold text-slate-900 leading-tight">{value}</p>
       </div>
+      {level != null && <i className={`an-level ${level < 20 ? "low" : ""}`} style={{ "--p": `${level}%` } as React.CSSProperties} />}
     </div>
   );
 }
@@ -92,14 +93,15 @@ export default function RobotOverviewPage() {
   const showTips = state === "disconnected" || state === "never";
 
   return (
-    <div className="an-page select-none">
-      <section role="status" className={`rounded-2xl p-4 lg:p-6 flex items-center gap-4 ${hero.tone}`}>
-        <AnFace n={hasAlert ? 6 : hero.face} className="w-28 lg:w-40" />
+    <div className="an-page an-bot select-none">
+      <section role="status" className={`an-botcard ${hero.tone}`}>
         <div className="min-w-0">
-          <h2 className="font-head text-xl lg:text-3xl font-extrabold tracking-tight leading-tight">{hero.title}</h2>
+          <h2 className="font-head text-xl font-extrabold tracking-tight leading-tight">{hero.title}</h2>
           <p className="text-xs font-medium mt-0.5">{heroDetail(state, status?.last_active, now, viaLte(status))}</p>
         </div>
+        <AnFigure face={hasAlert ? 6 : hero.face} />
       </section>
+      <div className="an-botinfo">
 
       {hasAlert && (
         <Link
@@ -130,8 +132,8 @@ export default function RobotOverviewPage() {
           <h3 className="text-2xs font-bold text-slate-500 px-1">
             {connection === "connected" ? "Thông số hiện tại" : "Dữ liệu gần nhất"}
           </h3>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            <Tile icon={BatteryMedium} label="Pin" value={status.battery != null ? `${status.battery}%` : "Chưa có"} />
+          <div className="grid grid-cols-2 gap-3">
+            <Tile icon={BatteryMedium} label="Pin" value={status.battery != null ? `${status.battery}%` : "Chưa có"} level={status.battery} />
             <Tile icon={MapPin} label="GPS" value={gpsText(status, now)} />
             <Tile icon={Footprints} label="Chuyển động" value={MOTION_LABEL[status.motion_state ?? "stationary"] ?? "Chưa rõ"} />
             <Tile icon={Sparkles} label="Chế độ" value={MODE_LABEL[status.mode ?? "companion"] ?? "Chưa rõ"} />
@@ -147,6 +149,7 @@ export default function RobotOverviewPage() {
           <InfoRow label="Vị trí GPS gần nhất" value={timeAgo(status?.location_updated_at, now)} />
         </section>
       )}
+      </div>
     </div>
   );
 }

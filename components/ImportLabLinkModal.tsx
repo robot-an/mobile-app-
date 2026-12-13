@@ -75,7 +75,7 @@ export default function ImportLabLinkModal({ onClose, onImported }: ImportLabLin
   };
 
   return (
-    <div className="fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center p-4">
+    <div className="fixed inset-0 z-[60] bg-black/60 flex items-end justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-3xl p-5 space-y-3.5 animate-slideUp">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
