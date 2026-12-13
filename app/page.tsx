@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import {
-  Heart,
   Activity,
   ChevronRight,
   AlertTriangle,
@@ -111,7 +110,6 @@ export default function MobileDashboard() {
   const { connection, now } = useRobotStatus(robotId);
   const isCritical = Boolean(status.fall_detected || status.sos_alert);
 
-  const heartRate = status.heart_rate ?? patientRecord?.baseline_biometrics?.heart_rate_bpm;
   const systolic = patientRecord?.baseline_biometrics?.blood_pressure_systolic;
   const diastolic = patientRecord?.baseline_biometrics?.blood_pressure_diastolic;
 
@@ -229,26 +227,8 @@ export default function MobileDashboard() {
           </Link>
         </div>
 
-        {/* 2 Ô Sinh Hiệu Gọn Gàng: Nhịp tim & Huyết áp */}
-        <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
-          <div className="p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
-            <div>
-              <span className="text-[9px] text-slate-500 font-medium">Nhịp tim</span>
-              <p className="text-sm font-extrabold text-slate-900 leading-none mt-0.5">
-                {heartRate ? (
-                  <>
-                    {heartRate} <span className="text-[9px] font-normal text-slate-400">BPM</span>
-                  </>
-                ) : (
-                  <span className="text-xs font-semibold text-slate-400">Chưa có dữ liệu</span>
-                )}
-              </p>
-            </div>
-            <div className="p-1.5 rounded-lg bg-red-50 text-red-500">
-              <Heart className="w-3.5 h-3.5" />
-            </div>
-          </div>
-
+        {/* Huyết áp nền từ sổ y bạ (robot không đo nhịp tim nên không hiện) */}
+        <div className="pt-1 border-t border-slate-100">
           <div className="p-2 rounded-xl bg-slate-50 border border-slate-100 flex items-center justify-between">
             <div>
               <span className="text-[9px] text-slate-500 font-medium">Huyết áp</span>
