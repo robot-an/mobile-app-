@@ -115,7 +115,7 @@ export default function SchedulesPage() {
     } catch (e) {}
   }, [robotId]);
 
-  // Lắng nghe Sổ Y Bạ để lấy chuẩn lịch uống thuốc từ danh mục thuốc (medications_list)
+  // Lắng nghe sổ y bạ để lấy chuẩn lịch uống thuốc từ danh mục thuốc (medications_list)
   useEffect(() => {
     try {
       const unsub = onSnapshot(doc(db, "medical_records", robotId), (snap) => {
@@ -125,9 +125,9 @@ export default function SchedulesPage() {
     } catch (e) {}
   }, [robotId]);
 
-  // Tự động đồng bộ 1 cữ nhắc MEDICATION cho mỗi (thuốc x giờ uống) khai báo trong Sổ Y Bạ.
+  // Tự động đồng bộ 1 cữ nhắc MEDICATION cho mỗi (thuốc x giờ uống) khai báo trong sổ y bạ.
   // Cữ nào người dùng tự tắt (is_active=false) vẫn được giữ nguyên qua các lần đồng bộ sau.
-  // Thuốc nào bị xóa khỏi Sổ Y Bạ thì cữ nhắc tự sinh tương ứng cũng được dọn theo.
+  // Thuốc nào bị xóa khỏi sổ y bạ thì cữ nhắc tự sinh tương ứng cũng được dọn theo.
   useEffect(() => {
     const meds = medicalRecord?.medications_list;
     if (!meds) return;
@@ -197,7 +197,7 @@ export default function SchedulesPage() {
   const handleDelete = async (id: string) => {
     const target = schedules.find((s) => s.id === id);
     if (target?.source === "medical_record") {
-      alert("Cữ thuốc này lấy từ Sổ Y Bạ. Hãy xóa thuốc trong Sổ Y Bạ để bỏ cữ nhắc này.");
+      alert("Cữ thuốc này lấy từ sổ y bạ. Hãy xóa thuốc trong sổ y bạ để bỏ cữ nhắc này.");
       return;
     }
     if (!confirm("Bạn có chắc muốn xóa lịch nhắc này?")) return;
@@ -280,21 +280,21 @@ export default function SchedulesPage() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 pb-20 space-y-3">
+    <div className="an-page">
       {/* Ghi chú nguồn dữ liệu: cữ thuốc lấy tự động từ Sổ Y Bạ, còn lại tự thêm tay */}
-      <div className="p-2.5 bg-blue-50/80 rounded-xl flex items-center space-x-2 text-[11px] text-slate-700 font-medium">
+      <div className="p-2.5 bg-blue-50/80 rounded-xl flex items-center space-x-2 text-2xs text-slate-700 font-medium">
         <BookText className="w-3.5 h-3.5 text-medical-blue flex-shrink-0" />
-        <span>Cữ uống thuốc (💊) tự động lấy giờ từ Sổ Y Bạ. Cữ nước, sinh hiệu, bài học... bạn tự thêm bằng nút bên dưới.</span>
+        <span>Giờ uống thuốc lấy từ sổ y bạ. Cữ nước, đo huyết áp, bài học thì bạn tự thêm.</span>
       </div>
 
       {/* Thanh Tiến Độ & Nút Thêm Lịch Nhanh */}
-      <div className="bg-white rounded-2xl p-3.5 border border-slate-200 shadow-card flex items-center justify-between">
+      <div className="an-card flex items-center justify-between">
         <div>
-          <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500">
+          <span className="text-2xs font-bold text-slate-500">
             Tiến độ hôm nay
           </span>
           <div className="flex items-baseline space-x-1.5 mt-0.5">
-            <span className="text-xl font-black text-slate-900">{adherencePercent}%</span>
+            <span className="font-head text-3xl font-extrabold tracking-tight text-slate-900">{adherencePercent}%</span>
             <span className="text-xs text-slate-500 font-medium">
               ({completedList.length}/{schedules.length} cữ)
             </span>
@@ -310,69 +310,61 @@ export default function SchedulesPage() {
         </button>
       </div>
 
-      {/* 2. Bộ Lọc Phân Loại Lịch Nhắc */}
-      <div className="flex bg-slate-100 p-1 rounded-xl gap-1 overflow-x-auto no-scrollbar">
+      {/* 2. Bộ Lọc Loại Lịch Nhắc */}
+      <div className="an-seg">
         <button
           onClick={() => setFilterType("ALL")}
-          className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
-            filterType === "ALL" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
-          }`}
+          aria-pressed={filterType === "ALL"}
         >
           Tất cả ({schedules.length})
         </button>
         <button
           onClick={() => setFilterType("MEDICATION")}
-          className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
-            filterType === "MEDICATION" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
-          }`}
+          aria-pressed={filterType === "MEDICATION"}
         >
-          💊 Thuốc uống
+          Thuốc uống
         </button>
         <button
           onClick={() => setFilterType("HYDRATION")}
-          className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
-            filterType === "HYDRATION" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
-          }`}
+          aria-pressed={filterType === "HYDRATION"}
         >
-          💧 Nước uống
+          Nước uống
         </button>
         <button
           onClick={() => setFilterType("VITALS_CHECK")}
-          className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
-            filterType === "VITALS_CHECK" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
-          }`}
+          aria-pressed={filterType === "VITALS_CHECK"}
         >
-          💓 Sinh hiệu
+          Sinh hiệu
         </button>
       </div>
 
       {/* 3. Danh Sách Cữ Thuốc & Nhắc Nhở */}
-      <div className="space-y-2">
+      <div className="space-y-3 an-two">
         {filtered.map((sched) => {
           const isDone = completedList.includes(sched.id);
 
           return (
             <div
               key={sched.id}
-              className={`p-3.5 bg-white rounded-2xl border transition-all shadow-card flex flex-col space-y-2.5 ${
+              className={`an-card transition-all flex flex-col space-y-3 ${
                 isDone 
-                  ? "border-emerald-200 bg-emerald-50/30 opacity-80" 
-                  : "border-slate-200 hover:border-slate-300"
+                  ? "!bg-emerald-100" 
+                  : ""
               }`}
             >
               {/* Row 1: Time + Category + Switch */}
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-2">
-                  <span className="text-sm font-extrabold font-mono text-slate-900 px-2 py-0.5 rounded-lg bg-slate-100 border border-slate-200">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="font-head text-2xl font-extrabold tracking-tight text-slate-900">
                     {sched.time_of_day}
                   </span>
-                  <span className="flex items-center space-x-1 text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-50 text-slate-700 border border-slate-200">
+                  <span className="flex items-center space-x-1 text-2xs font-bold px-2 py-0.5 rounded-md bg-slate-50 text-slate-700 border border-slate-200">
                     {getTypeIcon(sched.schedule_type)}
                     <span>{getTypeName(sched.schedule_type)}</span>
                   </span>
                 </div>
 
-                <div className="flex items-center space-x-2">
+                <div className="flex items-center gap-1 flex-shrink-0">
                   <label className="relative inline-flex items-center cursor-pointer">
                     <input
                       type="checkbox"
@@ -380,12 +372,12 @@ export default function SchedulesPage() {
                       onChange={() => toggleActive(sched.id, sched.is_active)}
                       className="sr-only peer"
                     />
-                    <div className="w-8 h-4 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:bg-medical-blue"></div>
+                    <div className="an-toggle"></div>
                   </label>
                   {sched.source !== "medical_record" && (
                     <button
                       onClick={() => handleDelete(sched.id)}
-                      className="p-1 text-slate-400 hover:text-red-600 transition-colors"
+                      className="w-11 h-11 grid place-items-center text-slate-500 hover:text-red-600 transition-colors"
                       title="Xóa cữ này"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -397,19 +389,19 @@ export default function SchedulesPage() {
               {/* Row 2: Title & Voice Prompt */}
               <div>
                 <div className="flex items-center gap-1.5">
-                  <p className={`text-xs font-bold ${isDone ? "line-through text-slate-400" : "text-slate-900"}`}>
+                  <p className={`text-sm font-bold ${isDone ? "line-through text-slate-500" : "text-slate-900"}`}>
                     {sched.title}
                   </p>
                   {sched.source === "medical_record" && (
                     <span
-                      title="Tự động lấy từ Sổ Y Bạ - sửa trong Sổ Y Bạ để thay đổi"
-                      className="inline-flex items-center gap-0.5 text-[9px] font-bold text-medical-blue bg-blue-50 px-1.5 py-0.5 rounded-md flex-shrink-0"
+                      title="Tự động lấy từ sổ y bạ - sửa trong sổ y bạ để thay đổi"
+                      className="inline-flex items-center gap-0.5 text-2xs font-bold text-medical-blue bg-blue-50 px-1.5 py-0.5 rounded-md flex-shrink-0"
                     >
-                      <BookText className="w-2.5 h-2.5" /> Sổ Y Bạ
+                      <BookText className="w-2.5 h-2.5" /> sổ y bạ
                     </span>
                   )}
                 </div>
-                <p className="text-[10px] text-slate-500 font-medium flex items-start gap-1 mt-1 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                <p className="text-2xs text-slate-500 font-medium flex items-start gap-1 mt-1 bg-slate-50 p-2 rounded-lg border border-slate-100">
                   <Volume2 className="w-3 h-3 text-medical-blue flex-shrink-0 mt-0.5" />
                   <span>&quot;{sched.voice_prompt_template}&quot;</span>
                 </p>
@@ -426,7 +418,7 @@ export default function SchedulesPage() {
                 }`}
               >
                 <CheckCircle2 className={`w-4 h-4 ${isDone ? "text-emerald-700" : "text-white"}`} />
-                <span>{isDone ? "Đã uống cữ này (Bấm để hủy)" : "Xác Nhận Đã Uống"}</span>
+                <span>{isDone ? "Đã uống, bấm để hủy" : "Đã uống"}</span>
               </button>
             </div>
           );
@@ -436,10 +428,10 @@ export default function SchedulesPage() {
       {/* Modal Thêm Lịch Nhắc Mới */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 animate-fadeIn">
-          <div className="w-full max-w-md bg-white rounded-2xl p-5 shadow-elevated space-y-3.5 animate-slideUp">
+          <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-elevated space-y-3.5 animate-slideUp">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900">
-                Thêm Cữ Nhắc Mới
+                Thêm cữ nhắc
               </h3>
               <button
                 onClick={() => setShowAddModal(false)}
@@ -452,7 +444,7 @@ export default function SchedulesPage() {
             <form onSubmit={handleAddSchedule} className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Tên Cữ Nhắc / Thuốc
+                  Tên thuốc hoặc việc cần nhắc
                 </label>
                 <input
                   type="text"
@@ -467,37 +459,37 @@ export default function SchedulesPage() {
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Phân Loại
+                    Loại
                   </label>
                   <select
                     value={newType}
                     onChange={(e) => setNewType(e.target.value as any)}
                     className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold focus:border-medical-blue focus:ring-0"
                   >
-                    <option value="MEDICATION">💊 Thuốc uống</option>
-                    <option value="HYDRATION">💧 Nước uống</option>
-                    <option value="VITALS_CHECK">💓 Sinh hiệu</option>
-                    <option value="SPEECH_LESSON">🧒 Học nói</option>
+                    <option value="MEDICATION">Thuốc uống</option>
+                    <option value="HYDRATION">Nước uống</option>
+                    <option value="VITALS_CHECK">Sinh hiệu</option>
+                    <option value="SPEECH_LESSON">Học nói</option>
                   </select>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    Giờ Nhắc (24h)
+                    Giờ nhắc
                   </label>
                   <input
                     type="time"
                     value={newTime}
                     onChange={(e) => setNewTime(e.target.value)}
                     required
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono font-bold text-xs focus:border-medical-blue focus:ring-0"
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold text-xs focus:border-medical-blue focus:ring-0"
                   />
                 </div>
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Câu Thoại Loa Robot An Phát Ra
+                  Câu An sẽ nói
                 </label>
                 <textarea
                   rows={2}
@@ -514,7 +506,7 @@ export default function SchedulesPage() {
                 className="w-full py-2.5 bg-medical-blue hover:bg-medical-hover text-white rounded-xl font-bold text-xs shadow-xs flex items-center justify-center space-x-1.5 active:scale-98 transition-all disabled:opacity-50 mt-2"
               >
                 <Save className="w-4 h-4" />
-                <span>{saving ? "Đang lưu..." : "Lưu Lịch Nhắc"}</span>
+                <span>{saving ? "Đang lưu..." : "Lưu lịch nhắc"}</span>
               </button>
             </form>
           </div>

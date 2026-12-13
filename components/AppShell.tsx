@@ -8,6 +8,8 @@ import ReminderAlarm from "@/components/ReminderAlarm";
 import PushNotificationManager from "@/components/PushNotificationManager";
 import AuthGate from "@/components/AuthGate";
 import { HeaderActionProvider } from "@/lib/header-action-context";
+import { anFonts } from "@/components/landing/fonts";
+import "@/components/landing/an-app.css";
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -27,9 +29,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // Giao diện khung Mobile Companion App (bảo mật qua AuthGate & Sổ y bạ)
+  // App sau đăng nhập (AuthGate): điện thoại dùng menu nổi ở đáy, từ 1024px có menu dọc bên trái
   return (
-    <div className="w-full max-w-md h-[100dvh] max-h-[100dvh] bg-slate-50 shadow-2xl relative flex flex-col border-x border-slate-200 overflow-hidden">
+    <div className={`an-app ${anFonts}`}>
       <AuthGate>
         <HeaderActionProvider>
           {/* Header Cố Định Ở Đầu */}

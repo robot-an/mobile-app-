@@ -7,8 +7,8 @@ import AuthGate from "@/components/AuthGate";
 import { HeaderActionProvider } from "@/lib/header-action-context";
 
 export const metadata: Metadata = {
-  title: "Robot y tế - An | App Giám Hộ Di Động",
-  description: "Ứng dụng di động giám hộ kép: Người cao tuổi & Trẻ em - Tích hợp AI Gemini & IoT ESP32",
+  title: "Robot An: bạn để bàn của ông bà",
+  description: "Robot để bàn trò chuyện với ông bà, nhắc uống thuốc đúng giờ và nhắn cho bạn khi ông bà cần giúp.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -27,7 +27,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#173A56",
+  themeColor: "#6CB4FF",
 };
 
 import AppShell from "@/components/AppShell";
@@ -44,7 +44,7 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-touch-fullscreen" content="yes" />
       </head>
-      <body className="min-h-screen w-full bg-slate-950 flex justify-center text-slate-900 antialiased selection:bg-medical-blue selection:text-white">
+      <body className="min-h-screen w-full bg-slate-50 flex justify-center text-slate-900 antialiased selection:bg-medical-blue selection:text-white">
         <AppShell>{children}</AppShell>
       </body>
     </html>

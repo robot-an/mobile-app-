@@ -38,6 +38,27 @@ import { backendFetch } from "@/lib/backend";
 import { useRobotId } from "@/lib/robot-context";
 import { FCM_TOKEN_STORAGE_KEY } from "@/components/PushNotificationManager";
 import UserAvatar from "@/components/UserAvatar";
+import AnFace from "@/components/AnFace";
+
+const MODES = [
+  { id: "companion", face: 4, title: "Đồng hành", note: "Cho ông bà", color: "#A9D2FF" },
+  { id: "speech_learning", face: 8, title: "Học nói", note: "Cho bé 2 đến 5 tuổi", color: "#FFE08A" }
+] as const;
+
+const PERSONAS = [
+  { id: "playful", face: 12, title: "Lém lỉnh", note: "Mỏ hỗn, trêu rồi mới nhắc", color: "#FFB48F" },
+  { id: "gentle", face: 10, title: "Ngoan hiền", note: "Lễ phép, nói nhẹ nhàng", color: "#A9DDB8" }
+] as const;
+
+function Pick({ face, title, note, color, on, onPick }: { face: number; title: string; note: string; color: string; on: boolean; onPick: () => void }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onPick} className="an-pick" style={{ "--c": color } as React.CSSProperties}>
+      <AnFace n={face} />
+      <b>{title}</b>
+      <span className="s">{note}</span>
+    </button>
+  );
+}
 
 export default function MobileSettingsPage() {
   const robotId = useRobotId();
@@ -287,119 +308,39 @@ export default function MobileSettingsPage() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 pb-24 space-y-3 select-none">
+    <div className="an-page select-none"><div className="an-cols">
 
       {/* 2. CÀI ĐẶT 1: CHẾ ĐỘ HOẠT ĐỘNG (Tự động lưu) */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-card space-y-3">
-        <label className="block text-xs font-bold text-slate-900 flex items-center gap-1.5">
-          <HeartHandshake className="w-4 h-4 text-medical-blue" />
-          <span>Chế Độ Chăm Sóc Của Robot</span>
+      <div className="an-card space-y-3">
+        <label className="an-h">
+          <span>An chăm ai?</span>
         </label>
 
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("companion");
-              triggerAutoSave({ mode: "companion" });
-            }}
-            className={`p-3 rounded-xl border text-left transition-all ${
-              mode === "companion"
-                ? "bg-blue-50/70 border-medical-blue ring-1 ring-medical-blue"
-                : "bg-slate-50 border-slate-200 hover:border-slate-300"
-            }`}
-          >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-base">🧓</span>
-              {mode === "companion" && <span className="w-2 h-2 rounded-full bg-medical-blue" />}
-            </div>
-            <p className="text-xs font-bold text-slate-900">Đồng Hành</p>
-            <p className="text-[10px] text-slate-500 mt-0.5">Người cao tuổi</p>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setMode("speech_learning");
-              triggerAutoSave({ mode: "speech_learning" });
-            }}
-            className={`p-3 rounded-xl border text-left transition-all ${
-              mode === "speech_learning"
-                ? "bg-amber-50/70 border-amber-500 ring-1 ring-amber-500"
-                : "bg-slate-50 border-slate-200 hover:border-slate-300"
-            }`}
-          >
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-base">🧒</span>
-              {mode === "speech_learning" && <span className="w-2 h-2 rounded-full bg-amber-600" />}
-            </div>
-            <p className="text-xs font-bold text-slate-900">Học Nói</p>
-            <p className="text-[10px] text-slate-500 mt-0.5">Trẻ em 2-5 tuổi</p>
-          </button>
+        <div className="grid grid-cols-2 gap-3">
+          {MODES.map((m) => (
+            <Pick key={m.id} {...m} on={mode === m.id} onPick={() => { setMode(m.id); triggerAutoSave({ mode: m.id }); }} />
+          ))}
         </div>
 
-        {/* Tính cách trò chuyện ("Mỏ hỗn" lém lỉnh vs Ngoan hiền) */}
-        <div className="pt-2 border-t border-slate-100 space-y-2">
-          <label className="block text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
-            <Sparkles className="w-3.5 h-3.5 text-orange-500" />
-            <span>Tính Cách Trò Chuyện Của An</span>
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setPersona("playful");
-                triggerAutoSave({ persona: "playful" });
-              }}
-              className={`p-2.5 rounded-xl border text-left transition-all ${
-                persona === "playful"
-                  ? "bg-orange-50/80 border-orange-500 ring-1 ring-orange-500"
-                  : "bg-slate-50 border-slate-200 hover:border-slate-300"
-              }`}
-            >
-              <div className="flex items-center justify-between mb-0.5">
-                <span className="text-sm">😜</span>
-                {persona === "playful" && <span className="w-2 h-2 rounded-full bg-orange-500" />}
-              </div>
-              <p className="text-xs font-bold text-slate-900">Lém Lỉnh (&ldquo;Mỏ Hỗn&rdquo;)</p>
-              <p className="text-[10px] text-slate-500 mt-0.5">Hay trêu đùa, cãi yêu trước khi nhắc</p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setPersona("gentle");
-                triggerAutoSave({ persona: "gentle" });
-              }}
-              className={`p-2.5 rounded-xl border text-left transition-all ${
-                persona === "gentle"
-                  ? "bg-emerald-50/80 border-emerald-500 ring-1 ring-emerald-500"
-                  : "bg-slate-50 border-slate-200 hover:border-slate-300"
-              }`}
-            >
-              <div className="flex items-center justify-between mb-0.5">
-                <span className="text-sm">😇</span>
-                {persona === "gentle" && <span className="w-2 h-2 rounded-full bg-emerald-600" />}
-              </div>
-              <p className="text-xs font-bold text-slate-900">Ngoan Hiền</p>
-              <p className="text-[10px] text-slate-500 mt-0.5">Lễ phép, điềm đạm chuẩn mực</p>
-            </button>
-          </div>
+        <h2 className="an-h pt-3">Tính cách của An</h2>
+        <div className="grid grid-cols-2 gap-3">
+          {PERSONAS.map((p) => (
+            <Pick key={p.id} {...p} on={persona === p.id} onPick={() => { setPersona(p.id); triggerAutoSave({ persona: p.id }); }} />
+          ))}
         </div>
       </div>
 
       {/* 3. CÀI ĐẶT 2: ÂM LƯỢNG & GIỌNG NÓI AI (Tự động lưu) */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-card space-y-3.5">
-        <label className="block text-xs font-bold text-slate-900 flex items-center gap-1.5">
-          <Volume2 className="w-4 h-4 text-medical-blue" />
-          <span>Âm Lượng & Giọng Nói AI</span>
+      <div className="an-card space-y-3.5">
+        <label className="an-h">
+          <span>Giọng nói</span>
         </label>
 
         {/* Thanh trượt âm lượng */}
         <div className="space-y-1.5">
           <div className="flex items-center justify-between text-xs font-bold text-slate-800">
-            <span>Âm lượng loa:</span>
-            <span className="text-medical-blue font-mono font-bold">{volume}%</span>
+            <span>Âm lượng loa</span>
+            <span className="text-medical-blue font-bold">{volume}%</span>
           </div>
           <input
             type="range"
@@ -411,15 +352,16 @@ export default function MobileSettingsPage() {
               setVolume(val);
               triggerAutoSave({ volume: val });
             }}
-            className="w-full accent-medical-blue h-1.5 bg-slate-200 rounded-lg cursor-pointer"
+            aria-label="Âm lượng loa"
+            style={{ "--v": `${volume}%` } as React.CSSProperties}
           />
         </div>
 
         {/* Tùy chọn giọng đọc & Tốc độ */}
         <div className="grid grid-cols-2 gap-2">
           <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-              Giọng Đọc AI
+            <label className="block text-2xs font-bold text-slate-600 mb-1">
+              Giọng đọc
             </label>
             <select
               value={voiceGender}
@@ -430,14 +372,14 @@ export default function MobileSettingsPage() {
               }}
               className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 focus:border-medical-blue"
             >
-              <option value="female">Giọng Nữ (Ấm áp)</option>
-              <option value="male">Giọng Nam (Dứt khoát)</option>
+              <option value="female">Nữ, ấm áp</option>
+              <option value="male">Nam, dứt khoát</option>
             </select>
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold text-slate-600 mb-1">
-              Tốc Độ Phát Âm
+            <label className="block text-2xs font-bold text-slate-600 mb-1">
+              Tốc độ
             </label>
             <select
               value={speechSpeed}
@@ -448,8 +390,8 @@ export default function MobileSettingsPage() {
               }}
               className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 focus:border-medical-blue"
             >
-              <option value="normal">Chuẩn (Tự nhiên)</option>
-              <option value="slow">Chậm (Cho người già)</option>
+              <option value="normal">Bình thường</option>
+              <option value="slow">Chậm cho ông bà</option>
             </select>
           </div>
         </div>
@@ -458,7 +400,7 @@ export default function MobileSettingsPage() {
         <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200">
           <div>
             <p className="text-xs font-bold text-slate-900">Tự động đọc to câu trả lời</p>
-            <p className="text-[10px] text-slate-500">Phát giọng nói ngay khi AI trả lời</p>
+            <p className="text-2xs text-slate-500">Đọc ngay khi An trả lời</p>
           </div>
           <label className="relative inline-flex items-center cursor-pointer ml-2 flex-shrink-0">
             <input
@@ -471,23 +413,22 @@ export default function MobileSettingsPage() {
               }}
               className="sr-only peer"
             />
-            <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-medical-blue"></div>
+            <div className="an-toggle"></div>
           </label>
         </div>
       </div>
 
       {/* 4. CÀI ĐẶT 3: CẢNH BÁO AN TOÀN & SOS (Tự động lưu) */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-card space-y-3">
-        <label className="block text-xs font-bold text-slate-900 flex items-center gap-1.5">
-          <ShieldAlert className="w-4 h-4 text-red-500" />
-          <span>Báo Động & An Toàn Khẩn Cấp</span>
+      <div className="an-card space-y-3">
+        <label className="an-h">
+          <span>Khi có chuyện</span>
         </label>
 
         {/* Toggle Tự động hú còi */}
         <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200">
           <div>
             <p className="text-xs font-bold text-slate-900">Tự động hú còi khi ngã</p>
-            <p className="text-[10px] text-slate-500">Báo động to để gọi người trợ giúp</p>
+            <p className="text-2xs text-slate-500">Kêu to để gọi người tới giúp</p>
           </div>
           <label className="relative inline-flex items-center cursor-pointer ml-2 flex-shrink-0">
             <input
@@ -500,14 +441,14 @@ export default function MobileSettingsPage() {
               }}
               className="sr-only peer"
             />
-            <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-medical-blue"></div>
+            <div className="an-toggle"></div>
           </label>
         </div>
 
         {/* Độ nhạy cảm biến ngã */}
         <div>
-          <label className="block text-[10px] font-bold text-slate-600 mb-1">
-            Độ Nhạy Cảm Biến Té Ngã
+          <label className="block text-2xs font-bold text-slate-600 mb-1">
+            Độ nhạy khi báo ngã
           </label>
           <select
             value={fallSensitivity}
@@ -518,17 +459,17 @@ export default function MobileSettingsPage() {
             }}
             className="w-full px-2.5 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 focus:border-medical-blue"
           >
-            <option value="high">Cao (Cảnh báo cả va chạm nhẹ)</option>
-            <option value="medium">Tiêu chuẩn (Khuyên dùng)</option>
-            <option value="low">Thấp (Chỉ ngã lực mạnh)</option>
+            <option value="high">Cao, báo cả va chạm nhẹ</option>
+            <option value="medium">Vừa, nên dùng</option>
+            <option value="low">Thấp, chỉ báo khi ngã mạnh</option>
           </select>
         </div>
 
         {/* Số điện thoại SOS */}
         <div>
-          <label className="block text-[10px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+          <label className="block text-2xs font-bold text-slate-600 mb-1 flex items-center gap-1">
             <Phone className="w-3 h-3 text-emerald-600" />
-            Số Điện Thoại Khẩn Cấp Nhận Cuộc Gọi / SMS
+            Số nhận cuộc gọi và SMS khẩn cấp
           </label>
           <input
             type="text"
@@ -545,14 +486,13 @@ export default function MobileSettingsPage() {
       </div>
 
       {/* 4b. CÀI ĐẶT: KẾT NỐI WIFI CHO ROBOT */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-card space-y-3">
-        <label className="block text-xs font-bold text-slate-900 flex items-center gap-1.5">
-          <Wifi className="w-4 h-4 text-medical-blue" />
-          <span>Kết Nối WiFi Cho Robot</span>
+      <div className="an-card space-y-3">
+        <label className="an-h">
+          <span>WiFi của robot</span>
         </label>
-        <p className="text-[10px] text-slate-500 -mt-2 leading-relaxed">
+        <p className="text-2xs text-slate-500 -mt-2 leading-relaxed">
           Dùng khi Robot đang online qua mạng cũ và bạn muốn đổi sang mạng khác. Nếu Robot đang
-          offline hoàn toàn (lần đầu thiết lập), hãy kết nối điện thoại vào WiFi <span className="font-mono font-bold">RobotAn-Setup</span> (mật khẩu <span className="font-mono font-bold">anbotsetup</span>) do chính Robot phát ra để chọn mạng nhà và điền mật khẩu.
+          offline hoàn toàn (lần đầu thiết lập), hãy kết nối điện thoại vào WiFi <span className=" font-bold">RobotAn-Setup</span> (mật khẩu <span className=" font-bold">anbotsetup</span>) do chính Robot phát ra để chọn mạng nhà và điền mật khẩu.
         </p>
 
         <div className="space-y-2">
@@ -573,7 +513,7 @@ export default function MobileSettingsPage() {
         </div>
 
         {wifiFeedback && (
-          <div className={`p-2.5 rounded-xl text-[11px] font-bold flex items-start gap-1.5 ${
+          <div className={`p-2.5 rounded-xl text-2xs font-bold flex items-start gap-1.5 ${
             wifiFeedback.type === "success" ? "bg-emerald-50 text-emerald-800 border border-emerald-200" : "bg-red-50 text-red-800 border border-red-200"
           }`}>
             {wifiFeedback.type === "success" ? <Check className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" /> : <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />}
@@ -604,10 +544,9 @@ export default function MobileSettingsPage() {
       </div>
 
       {/* 5. CÀI ĐẶT 4: TÀI KHOẢN NGƯỜI DÙNG */}
-      <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-card space-y-2.5">
-        <label className="block text-xs font-bold text-slate-900 flex items-center gap-1.5">
-          <User className="w-4 h-4 text-medical-blue" />
-          <span>Tài Khoản Liên Kết</span>
+      <div className="an-card space-y-2.5">
+        <label className="an-h">
+          <span>Tài khoản</span>
         </label>
 
         {user ? (
@@ -616,9 +555,9 @@ export default function MobileSettingsPage() {
               <UserAvatar user={user} size="sm" className="!rounded-lg" />
               <div className="min-w-0">
                 <p className="text-xs font-bold text-slate-900 truncate">
-                  {user.displayName || "Người Giám Hộ"}
+                  {user.displayName || "Người giám hộ"}
                 </p>
-                <p className="text-[10px] text-slate-500 truncate font-mono">
+                <p className="text-2xs text-slate-500 truncate">
                   {user.email}
                 </p>
               </div>
@@ -639,11 +578,11 @@ export default function MobileSettingsPage() {
             className="w-full py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 border border-slate-200 transition-colors"
           >
             <LogIn className="w-4 h-4 text-medical-blue" />
-            <span>Đăng Nhập Bằng Google</span>
+            <span>Đăng nhập bằng Google</span>
           </button>
         )}
       </div>
 
-    </div>
+    </div></div>
   );
 }

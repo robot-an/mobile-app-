@@ -250,7 +250,7 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
             <h3 className="text-sm font-bold text-white leading-none">
               Trợ Lý Giọng Nói An
             </h3>
-            <p className="text-[11px] text-slate-400 mt-0.5">
+            <p className="text-2xs text-slate-400 mt-0.5">
               {isListening ? "Đang lắng nghe..." : isProcessing ? "Đang xử lý..." : isSpeaking ? "Đang trả lời..." : "Sẵn sàng"}
             </p>
           </div>

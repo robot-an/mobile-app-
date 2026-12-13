@@ -6,13 +6,13 @@ import {
   AlertTriangle, 
   RotateCcw,
   Clock,
-  ShieldCheck,
   Filter,
   CheckCircle2
 } from "lucide-react";
 import { AlertLog, db, collection, query, where, orderBy, limit, onSnapshot } from "@/lib/firebase";
 import { backendFetch } from "@/lib/backend";
 import { useRobotId } from "@/lib/robot-context";
+import AnFace from "@/components/AnFace";
 
 export default function MobileAlertsPage() {
   const robotId = useRobotId();
@@ -114,43 +114,37 @@ export default function MobileAlertsPage() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto p-4 pb-20 space-y-3 select-none">
+    <div className="an-page select-none">
 
       {/* Bộ Lọc Filter */}
-      <div className="flex bg-slate-100 p-1 rounded-xl gap-1">
+      <div className="an-seg">
         <button
           onClick={() => setFilter("ALL")}
-          className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all ${
-            filter === "ALL" ? "bg-white text-slate-900 shadow-xs" : "text-slate-500 hover:text-slate-900"
-          }`}
+          aria-pressed={filter === "ALL"}
         >
           Tất cả ({logs.length})
         </button>
         <button
           onClick={() => setFilter("CRITICAL")}
-          className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all ${
-            filter === "CRITICAL" ? "bg-white text-red-700 shadow-xs" : "text-slate-500 hover:text-slate-900"
-          }`}
+          aria-pressed={filter === "CRITICAL"}
         >
-          🚨 Nguy hiểm
+          Nguy hiểm
         </button>
         <button
           onClick={() => setFilter("INFO")}
-          className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all ${
-            filter === "INFO" ? "bg-white text-medical-blue shadow-xs" : "text-slate-500 hover:text-slate-900"
-          }`}
+          aria-pressed={filter === "INFO"}
         >
-          ℹ️ Thông tin
+          Thông tin
         </button>
       </div>
 
       {/* Danh Sách Log Sự Kiện */}
       <div className="space-y-2">
         {filteredLogs.length === 0 ? (
-          <div className="bg-white rounded-2xl p-6 border border-slate-200 text-center text-slate-400 space-y-1.5">
-            <ShieldCheck className="w-8 h-8 mx-auto text-emerald-500 opacity-60" />
+          <div className="an-card text-center space-y-2 !py-10">
+            <AnFace n={10} className="w-32 mx-auto" />
             <p className="text-xs font-bold text-slate-800">Mọi thứ đều an toàn</p>
-            <p className="text-[11px] text-slate-500">Chưa ghi nhận sự cố bất thường nào gần đây.</p>
+            <p className="text-2xs text-slate-500">Chưa ghi nhận sự cố bất thường nào gần đây.</p>
           </div>
         ) : (
           filteredLogs.map((log) => {
@@ -158,22 +152,22 @@ export default function MobileAlertsPage() {
             return (
               <div
                 key={log.id || Math.random().toString()}
-                className={`p-3.5 rounded-2xl border transition-all shadow-card ${
+                className={`p-4 rounded-2xl ${
                   isCrit
-                    ? "bg-red-50/70 border-red-200"
+                    ? "bg-red-100"
                     : log.severity === "WARNING"
-                    ? "bg-amber-50/70 border-amber-200"
-                    : "bg-white border-slate-200"
+                    ? "bg-amber-100"
+                    : "bg-white"
                 }`}
               >
-                <div className="flex items-center justify-between gap-2 mb-1">
-                  <div className="flex items-center space-x-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     {isCrit ? (
-                      <span className="px-2 py-0.5 rounded-md bg-red-600 text-white text-[9px] font-bold uppercase flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-md bg-red-600 text-white text-2xs font-bold flex items-center gap-1">
                         <AlertTriangle className="w-3 h-3" /> Nguy hiểm
                       </span>
                     ) : (
-                      <span className="px-2 py-0.5 rounded-md bg-blue-100 text-medical-blue text-[9px] font-bold uppercase">
+                      <span className="px-2 py-0.5 rounded-md bg-blue-100 text-medical-blue text-2xs font-bold">
                         Thông tin
                       </span>
                     )}
@@ -182,7 +176,7 @@ export default function MobileAlertsPage() {
                     </span>
                   </div>
 
-                  <span className="text-[10px] font-medium text-slate-400">
+                  <span className="text-2xs font-medium text-slate-400">
                     {formatTime(log.timestamp)}
                   </span>
                 </div>

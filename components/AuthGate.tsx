@@ -17,9 +17,35 @@ import {
 import { RobotProvider } from "@/lib/robot-context";
 import LoadingScreen from "@/components/LoadingScreen";
 import LoginScreen from "@/components/LoginScreen";
+import { Capacitor } from "@capacitor/core";
+import dynamic from "next/dynamic";
 import SetupWizard from "@/components/SetupWizard";
 
+const AnLanding = dynamic(() => import("@/components/landing/AnLanding"), {
+  ssr: false,
+  loading: () => <LoadingScreen />,
+});
+
 const RESOLVE_ATTEMPTS = 3;
+
+// Khách lạ mở roboaian.com bằng trình duyệt thì thấy trang giới thiệu. App cài trên điện thoại (Capacitor,
+// biểu tượng trên màn hình chính), link sâu như /alerts và /?login=1 thì vào thẳng màn đăng nhập.
+function wantsLandingFirst(): boolean {
+  if (Capacitor.isNativePlatform() || window.location.pathname !== "/") return false;
+  const installed =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return !installed && !new URLSearchParams(window.location.search).has("login");
+}
+
+function SignedOut() {
+  const [landing, setLanding] = useState(wantsLandingFirst);
+  return landing ? (
+    <AnLanding onLogin={() => setLanding(false)} />
+  ) : (
+    <LoginScreen onBack={Capacitor.isNativePlatform() ? undefined : () => setLanding(true)} />
+  );
+}
 
 // Mỗi tài khoản có hồ sơ riêng (xem firestore.rules): ưu tiên robot thật đã được gán
 // owner_uid = uid, nếu chưa có thì dùng hồ sơ cá nhân medical_records/{uid}.
@@ -104,15 +130,15 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   if (authLoading) {
-    return <LoadingScreen message="Đang kiểm tra đăng nhập..." />;
+    return <LoadingScreen />;
   }
 
   if (!user) {
-    return <LoginScreen />;
+    return <SignedOut />;
   }
 
   if (recordLoading || !robotId) {
-    return <LoadingScreen message="Đang tải Sổ Y Bạ..." />;
+    return <LoadingScreen message="An đang lấy sổ y bạ..." />;
   }
 
   if (!setupDone) {

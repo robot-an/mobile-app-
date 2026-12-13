@@ -75,8 +75,8 @@ export default function ImportLabLinkModal({ onClose, onImported }: ImportLabLin
   };
 
   return (
-    <div className="absolute inset-0 z-[60] bg-black/40 flex items-end justify-center">
-      <div className="w-full max-w-md bg-white rounded-t-3xl p-4 pb-6 space-y-3.5 animate-slideUp">
+    <div className="fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center p-4">
+      <div className="w-full max-w-md bg-white rounded-3xl p-5 space-y-3.5 animate-slideUp">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="p-1.5 rounded-lg bg-blue-50 text-medical-blue">
@@ -94,7 +94,7 @@ export default function ImportLabLinkModal({ onClose, onImported }: ImportLabLin
           </button>
         </div>
 
-        <p className="text-[11px] text-slate-500 font-medium leading-relaxed">
+        <p className="text-2xs text-slate-500 font-medium leading-relaxed">
           Dán link phiếu kết quả xét nghiệm (VD: MEDLATEC) — hệ thống sẽ tự đọc và điền sẵn thông tin,
           bạn xem lại trước khi lưu vào Sổ Y Bạ.
         </p>
@@ -109,7 +109,7 @@ export default function ImportLabLinkModal({ onClose, onImported }: ImportLabLin
         />
 
         {error && (
-          <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-xl flex items-start gap-2 text-[11px] font-semibold">
+          <div className="p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-xl flex items-start gap-2 text-2xs font-semibold">
             <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" />
             <span>{error}</span>
           </div>

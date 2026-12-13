@@ -319,11 +319,11 @@ export default function MobileMedicalRecordPage() {
   useHeaderAction(Check, saveRecord, { loading: saving, label: "Lưu Sổ Y Bạ" });
 
   return (
-    <div className="flex-1 flex flex-col p-3.5 pb-24 overflow-y-auto space-y-3 select-none h-full bg-slate-50/50">
+    <div className="an-page select-none">
       {success && (
         <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl flex items-center space-x-2.5 text-xs font-bold animate-fadeIn flex-shrink-0 shadow-xs">
           <CheckCircle className="w-4 h-4 text-emerald-600 flex-shrink-0" />
-          <span>Đã lưu & đồng bộ toàn bộ Sổ Y Bạ thành công lên Cloud & AI!</span>
+          <span>Đã lưu sổ y bạ.</span>
         </div>
       )}
 
@@ -337,8 +337,8 @@ export default function MobileMedicalRecordPage() {
       {pendingLabImport ? (
         <div className="p-3 bg-blue-50/70 border border-blue-100 rounded-xl flex items-center gap-2.5 flex-shrink-0">
           <FileCheck2 className="w-4 h-4 text-medical-blue flex-shrink-0" />
-          <p className="text-[11px] font-semibold text-slate-700 flex-1">
-            Đã điền {pendingLabImport.results?.length || 0} chỉ số từ phiếu xét nghiệm — kiểm tra lại rồi bấm Lưu ở góc trên để ghi vào Sổ Y Bạ.
+          <p className="text-2xs font-semibold text-slate-700 flex-1">
+            Đã điền {pendingLabImport.results?.length || 0} chỉ số từ phiếu xét nghiệm — kiểm tra lại rồi bấm Lưu ở góc trên để ghi vào sổ y bạ.
           </p>
         </div>
       ) : (
@@ -353,73 +353,73 @@ export default function MobileMedicalRecordPage() {
       )}
 
       {/* Tabs: moi tab chi hien thi dung 1 nhom du lieu, khong can cuon nhieu */}
-      <div className="grid grid-cols-3 gap-1 p-1 bg-slate-200/70 rounded-xl flex-shrink-0">
+      <div className="grid grid-cols-3 lg:grid-cols-6 gap-1 p-1.5 bg-blue-200 rounded-2xl">
         <button
           type="button"
           onClick={() => setActiveTab("personal")}
-          className={`py-2 px-1 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center gap-1 ${
-            activeTab === "personal" ? "bg-white text-medical-blue shadow-xs" : "text-slate-600 hover:text-slate-900"
+          className={`min-h-[46px] px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 ${
+            activeTab === "personal" ? "bg-slate-900 text-white" : "text-slate-700 hover:text-slate-900"
           }`}
         >
-          <span>👤 Cá Nhân</span>
+          <span>Cá nhân</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("medical")}
-          className={`py-2 px-1 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center gap-1 ${
-            activeTab === "medical" ? "bg-white text-medical-blue shadow-xs" : "text-slate-600 hover:text-slate-900"
+          className={`min-h-[46px] px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 ${
+            activeTab === "medical" ? "bg-slate-900 text-white" : "text-slate-700 hover:text-slate-900"
           }`}
         >
-          <span>🩺 Bệnh Lý</span>
+          <span>Bệnh lý</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("biometrics")}
-          className={`py-2 px-1 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center gap-1 ${
-            activeTab === "biometrics" ? "bg-white text-medical-blue shadow-xs" : "text-slate-600 hover:text-slate-900"
+          className={`min-h-[46px] px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 ${
+            activeTab === "biometrics" ? "bg-slate-900 text-white" : "text-slate-700 hover:text-slate-900"
           }`}
         >
-          <span>💓 Sinh Hiệu</span>
+          <span>Sinh hiệu</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("medications")}
-          className={`py-2 px-1 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center gap-1 ${
-            activeTab === "medications" ? "bg-white text-medical-blue shadow-xs" : "text-slate-600 hover:text-slate-900"
+          className={`min-h-[46px] px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 ${
+            activeTab === "medications" ? "bg-slate-900 text-white" : "text-slate-700 hover:text-slate-900"
           }`}
         >
-          <span>💊 Thuốc ({formData.medications_list?.length || 0})</span>
+          <span>Thuốc ({formData.medications_list?.length || 0})</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("contraindications")}
-          className={`py-2 px-1 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center gap-1 ${
-            activeTab === "contraindications" ? "bg-white text-red-600 shadow-xs" : "text-slate-600 hover:text-slate-900"
+          className={`min-h-[46px] px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 ${
+            activeTab === "contraindications" ? "bg-slate-900 text-white" : "text-slate-700 hover:text-slate-900"
           }`}
         >
-          <span>⚠️ Lưu Ý</span>
+          <span>Kiêng kỵ</span>
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("contact")}
-          className={`py-2 px-1 rounded-lg text-[11px] font-bold transition-all flex items-center justify-center gap-1 ${
-            activeTab === "contact" ? "bg-white text-medical-blue shadow-xs" : "text-slate-600 hover:text-slate-900"
+          className={`min-h-[46px] px-1 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1 ${
+            activeTab === "contact" ? "bg-slate-900 text-white" : "text-slate-700 hover:text-slate-900"
           }`}
         >
-          <span>📞 Liên Hệ</span>
+          <span>Liên hệ</span>
         </button>
       </div>
 
       {/* Form */}
-      <form onSubmit={handleSubmit} className="flex-1 bg-white rounded-2xl p-4 shadow-card flex flex-col justify-between space-y-4">
+      <form onSubmit={handleSubmit} className="an-card space-y-4">
         
         {/* TAB 1: CA NHAN - chi thong tin dinh danh, khong lien quan benh ly */}
         {activeTab === "personal" && (
           <div className="space-y-3.5 flex-1">
             <div className="grid grid-cols-3 gap-2.5">
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                  Đối Tượng
+                <label className="block text-2xs font-bold text-slate-600 mb-1">
+                  Đối tượng
                 </label>
                 <select
                   name="target_type"
@@ -427,14 +427,14 @@ export default function MobileMedicalRecordPage() {
                   onChange={handleChange}
                   className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900 text-xs focus:border-medical-blue focus:ring-0"
                 >
-                  <option value="elderly">🧓 Người lớn / Cụ</option>
-                  <option value="child">🧒 Trẻ em tập nói</option>
+                  <option value="elderly">Ông bà</option>
+                  <option value="child">Trẻ em</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-1">
-                  Giới Tính
+                <label className="block text-2xs font-bold text-slate-600 mb-1">
+                  Giới tính
                 </label>
                 <select
                   name="gender"
@@ -449,9 +449,9 @@ export default function MobileMedicalRecordPage() {
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-1 flex items-center gap-0.5">
+                <label className="block text-2xs font-bold text-slate-600 mb-1 flex items-center gap-0.5">
                   <Droplets className="w-3 h-3 text-red-500" />
-                  <span>Nhóm Máu</span>
+                  <span>Nhóm máu</span>
                 </label>
                 <select
                   name="blood_type"
@@ -459,12 +459,12 @@ export default function MobileMedicalRecordPage() {
                   onChange={handleChange}
                   className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold text-slate-900 text-xs focus:border-medical-blue focus:ring-0"
                 >
-                  <option value="A+">A+ (Chuẩn)</option>
+                  <option value="A+">A+</option>
                   <option value="O+">O+</option>
                   <option value="B+">B+</option>
                   <option value="AB+">AB+</option>
                   <option value="A-">A-</option>
-                  <option value="O-">O- (Hiếm)</option>
+                  <option value="O-">O-</option>
                   <option value="B-">B-</option>
                   <option value="AB-">AB-</option>
                 </select>
@@ -473,9 +473,9 @@ export default function MobileMedicalRecordPage() {
 
             <div className="grid grid-cols-12 gap-2.5">
               <div className="col-span-9">
-                <label className="block text-[10px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+                <label className="block text-2xs font-bold text-slate-600 mb-1 flex items-center gap-1">
                   <User className="w-3 h-3 text-medical-blue" />
-                  <span>Họ và Tên</span>
+                  <span>Họ và tên</span>
                 </label>
                 <input
                   type="text"
@@ -489,7 +489,7 @@ export default function MobileMedicalRecordPage() {
               </div>
 
               <div className="col-span-3">
-                <label className="block text-[10px] font-bold text-slate-600 mb-1 text-center">
+                <label className="block text-2xs font-bold text-slate-600 mb-1 text-center">
                   Tuổi
                 </label>
                 <input
@@ -506,41 +506,41 @@ export default function MobileMedicalRecordPage() {
             </div>
 
             <div className="p-2.5 bg-slate-50 rounded-xl space-y-2.5">
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                Mã Định Danh Hồ Sơ
+              <label className="block text-2xs font-bold text-slate-600">
+                Mã hồ sơ
               </label>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid sm:grid-cols-3 gap-2">
                 <div>
-                  <label className="block text-[9px] font-bold text-slate-500 mb-0.5">Mã BN nội bộ</label>
+                  <label className="block text-2xs font-bold text-slate-500 mb-0.5">Mã BN nội bộ</label>
                   <input
                     type="text"
                     name="patient_id"
                     value={formData.patient_id || ""}
                     onChange={handleChange}
                     placeholder="patient_01"
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-slate-700 bg-white focus:border-medical-blue focus:ring-0"
+                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 bg-white focus:border-medical-blue focus:ring-0"
                   />
                 </div>
                 <div>
-                  <label className="block text-[9px] font-bold text-slate-500 mb-0.5">Mã hồ sơ XN</label>
+                  <label className="block text-2xs font-bold text-slate-500 mb-0.5">Mã hồ sơ XN</label>
                   <input
                     type="text"
                     name="medical_code"
                     value={formData.medical_code || ""}
                     onChange={handleChange}
                     placeholder="220826-560007302212"
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-slate-700 bg-white focus:border-medical-blue focus:ring-0"
+                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 bg-white focus:border-medical-blue focus:ring-0"
                   />
                 </div>
                 <div>
-                  <label className="block text-[9px] font-bold text-slate-500 mb-0.5">Số thẻ BHYT</label>
+                  <label className="block text-2xs font-bold text-slate-500 mb-0.5">Số thẻ BHYT</label>
                   <input
                     type="text"
                     name="insurance_code"
                     value={formData.insurance_code || ""}
                     onChange={handleChange}
                     placeholder="DN4010123456789"
-                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-slate-700 bg-white focus:border-medical-blue focus:ring-0"
+                    className="w-full px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 bg-white focus:border-medical-blue focus:ring-0"
                   />
                 </div>
               </div>
@@ -552,9 +552,9 @@ export default function MobileMedicalRecordPage() {
         {activeTab === "medical" && (
           <div className="space-y-3.5 flex-1">
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+              <label className="block text-2xs font-bold text-slate-600 mb-1 flex items-center gap-1">
                 <Heart className="w-3 h-3 text-red-500" />
-                <span>Tiền Sử Bệnh Lý Nền & Phẫu Thuật</span>
+                <span>Bệnh nền và phẫu thuật</span>
               </label>
               <textarea
                 name="medical_history"
@@ -567,14 +567,14 @@ export default function MobileMedicalRecordPage() {
             </div>
 
             <div className="p-2.5 bg-slate-50 rounded-xl space-y-2">
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600 flex items-center justify-between">
-                <span>Danh Mục Bệnh Mãn Tính (ICD-10)</span>
-                <span className="text-[9px] text-medical-blue font-bold lowercase">({formData.chronic_conditions?.length || 0} bệnh)</span>
+              <label className="block text-2xs font-bold text-slate-600 flex items-center justify-between">
+                <span>Bệnh mãn tính (ICD-10)</span>
+                <span className="text-2xs text-medical-blue font-bold lowercase">({formData.chronic_conditions?.length || 0} bệnh)</span>
               </label>
 
               <div className="flex flex-wrap gap-1.5">
                 {formData.chronic_conditions?.map((item, idx) => (
-                  <div key={idx} className="flex items-center space-x-1 px-2 py-1 bg-white rounded-lg text-[10px] font-bold text-slate-800 shadow-2xs">
+                  <div key={idx} className="flex items-center space-x-1 px-2 py-1 bg-white rounded-lg text-2xs font-bold text-slate-800 shadow-2xs">
                     <span>• {item}</span>
                     <button
                       type="button"
@@ -607,9 +607,9 @@ export default function MobileMedicalRecordPage() {
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+              <label className="block text-2xs font-bold text-slate-600 mb-1 flex items-center gap-1">
                 <ShieldAlert className="w-3 h-3 text-amber-500" />
-                <span>Dị Ứng Thực Phẩm & Thuốc</span>
+                <span>Dị ứng thức ăn và thuốc</span>
               </label>
               <input
                 type="text"
@@ -633,8 +633,8 @@ export default function MobileMedicalRecordPage() {
 
             <div className="grid grid-cols-2 gap-2.5">
               <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-[9px] font-bold uppercase text-slate-500">
-                  Huyết Áp Tâm Thu (Tối đa)
+                <label className="block text-2xs font-bold text-slate-500">
+                  Huyết áp trên
                 </label>
                 <div className="flex items-center gap-1">
                   <input
@@ -643,13 +643,13 @@ export default function MobileMedicalRecordPage() {
                     onChange={(e) => handleBiometricChange("blood_pressure_systolic", parseInt(e.target.value) || 120)}
                     className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-white"
                   />
-                  <span className="text-[10px] text-slate-500 font-medium">mmHg</span>
+                  <span className="text-2xs text-slate-500 font-medium">mmHg</span>
                 </div>
               </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-[9px] font-bold uppercase text-slate-500">
-                  Huyết Áp Tâm Trương (Tối thiểu)
+                <label className="block text-2xs font-bold text-slate-500">
+                  Huyết áp dưới
                 </label>
                 <div className="flex items-center gap-1">
                   <input
@@ -658,13 +658,13 @@ export default function MobileMedicalRecordPage() {
                     onChange={(e) => handleBiometricChange("blood_pressure_diastolic", parseInt(e.target.value) || 70)}
                     className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-white"
                   />
-                  <span className="text-[10px] text-slate-500 font-medium">mmHg</span>
+                  <span className="text-2xs text-slate-500 font-medium">mmHg</span>
                 </div>
               </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-[9px] font-bold uppercase text-slate-500">
-                  Nhịp Tim Cơ Bản
+                <label className="block text-2xs font-bold text-slate-500">
+                  Nhịp tim
                 </label>
                 <div className="flex items-center gap-1">
                   <input
@@ -673,13 +673,13 @@ export default function MobileMedicalRecordPage() {
                     onChange={(e) => handleBiometricChange("heart_rate_bpm", parseInt(e.target.value) || 82)}
                     className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-white"
                   />
-                  <span className="text-[10px] text-slate-500 font-medium">BPM</span>
+                  <span className="text-2xs text-slate-500 font-medium">BPM</span>
                 </div>
               </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-[9px] font-bold uppercase text-slate-500">
-                  Nồng Độ Oxy SpO2
+                <label className="block text-2xs font-bold text-slate-500">
+                  Oxy SpO2
                 </label>
                 <div className="flex items-center gap-1">
                   <input
@@ -688,15 +688,15 @@ export default function MobileMedicalRecordPage() {
                     onChange={(e) => handleBiometricChange("spo2_percent", parseInt(e.target.value) || 99)}
                     className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-white"
                   />
-                  <span className="text-[10px] text-slate-500 font-medium">%</span>
+                  <span className="text-2xs text-slate-500 font-medium">%</span>
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 pt-1 border-t border-slate-100">
               <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-[9px] font-bold uppercase text-slate-500">
-                  Đường Huyết Đói
+                <label className="block text-2xs font-bold text-slate-500">
+                  Đường huyết đói
                 </label>
                 <div className="flex items-center gap-1">
                   <input
@@ -706,13 +706,13 @@ export default function MobileMedicalRecordPage() {
                     onChange={(e) => handleBiometricChange("blood_glucose_mmol", parseFloat(e.target.value) || 0)}
                     className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-xs text-slate-900 bg-white"
                   />
-                  <span className="text-[9px] text-slate-500 font-medium">mmol/L</span>
+                  <span className="text-2xs text-slate-500 font-medium">mmol/L</span>
                 </div>
               </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-[9px] font-bold uppercase text-slate-500">
-                  Thân Nhiệt Chuẩn
+                <label className="block text-2xs font-bold text-slate-500">
+                  Thân nhiệt
                 </label>
                 <div className="flex items-center gap-1">
                   <input
@@ -722,13 +722,13 @@ export default function MobileMedicalRecordPage() {
                     onChange={(e) => handleBiometricChange("temperature_c", parseFloat(e.target.value) || 36.6)}
                     className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-xs text-slate-900 bg-white"
                   />
-                  <span className="text-[9px] text-slate-500 font-medium">°C</span>
+                  <span className="text-2xs text-slate-500 font-medium">°C</span>
                 </div>
               </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-[9px] font-bold uppercase text-slate-500">
-                  Cholesterol TP
+                <label className="block text-2xs font-bold text-slate-500">
+                  Cholesterol
                 </label>
                 <div className="flex items-center gap-1">
                   <input
@@ -738,13 +738,13 @@ export default function MobileMedicalRecordPage() {
                     onChange={(e) => handleBiometricChange("cholesterol_total", parseFloat(e.target.value) || 0)}
                     className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-xs text-slate-900 bg-white"
                   />
-                  <span className="text-[9px] text-slate-500 font-medium">mmol/L</span>
+                  <span className="text-2xs text-slate-500 font-medium">mmol/L</span>
                 </div>
               </div>
 
               <div className="p-2.5 bg-slate-50 rounded-xl space-y-1">
-                <label className="block text-[9px] font-bold uppercase text-slate-500">
-                  Mỡ Xấu LDL-C
+                <label className="block text-2xs font-bold text-slate-500">
+                  Mỡ xấu LDL-C
                 </label>
                 <div className="flex items-center gap-1">
                   <input
@@ -754,14 +754,14 @@ export default function MobileMedicalRecordPage() {
                     onChange={(e) => handleBiometricChange("cholesterol_ldl", parseFloat(e.target.value) || 0)}
                     className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-xs text-slate-900 bg-white"
                   />
-                  <span className="text-[9px] text-slate-500 font-medium">mmol/L</span>
+                  <span className="text-2xs text-slate-500 font-medium">mmol/L</span>
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2.5 pt-1 border-t border-slate-100 items-end">
               <div>
-                <label className="block text-[9px] font-bold uppercase text-slate-500 mb-1">Cân Nặng</label>
+                <label className="block text-2xs font-bold text-slate-500 mb-1">Cân nặng</label>
                 <div className="flex items-center gap-1">
                   <input
                     type="number"
@@ -769,12 +769,12 @@ export default function MobileMedicalRecordPage() {
                     onChange={(e) => handleBiometricChange("weight_kg", parseFloat(e.target.value) || 0)}
                     className="w-full px-2 py-2 rounded-xl border border-slate-300 font-bold text-xs bg-slate-50"
                   />
-                  <span className="text-[10px] text-slate-500">kg</span>
+                  <span className="text-2xs text-slate-500">kg</span>
                 </div>
               </div>
 
               <div>
-                <label className="block text-[9px] font-bold uppercase text-slate-500 mb-1">Chiều Cao</label>
+                <label className="block text-2xs font-bold text-slate-500 mb-1">Chiều cao</label>
                 <div className="flex items-center gap-1">
                   <input
                     type="number"
@@ -782,12 +782,12 @@ export default function MobileMedicalRecordPage() {
                     onChange={(e) => handleBiometricChange("height_cm", parseInt(e.target.value) || 0)}
                     className="w-full px-2 py-2 rounded-xl border border-slate-300 font-bold text-xs bg-slate-50"
                   />
-                  <span className="text-[10px] text-slate-500">cm</span>
+                  <span className="text-2xs text-slate-500">cm</span>
                 </div>
               </div>
 
               <div className="p-2 rounded-xl bg-blue-50/80 text-center">
-                <span className="text-[9px] font-bold text-slate-500 uppercase block">BMI Tự Động</span>
+                <span className="text-2xs font-bold text-slate-500 block">BMI</span>
                 <span className="text-xs font-black text-medical-blue leading-none">{bmi} kg/m²</span>
               </div>
             </div>
@@ -799,23 +799,23 @@ export default function MobileMedicalRecordPage() {
           <div className="space-y-3 flex-1">
             <div className="flex items-center justify-between pb-1.5 border-b border-slate-100">
               <span className="text-xs font-bold text-slate-900">
-                Danh Mục Thuốc ({formData.medications_list?.length || 0})
+                Thuốc ({formData.medications_list?.length || 0})
               </span>
               <button
                 type="button"
                 onClick={addMedication}
-                className="px-2.5 py-1 bg-medical-blue text-white rounded-lg text-[10px] font-bold flex items-center gap-1 shadow-xs hover:bg-medical-hover"
+                className="px-2.5 py-1 bg-medical-blue text-white rounded-lg text-2xs font-bold flex items-center gap-1 shadow-xs hover:bg-medical-hover"
               >
                 <Plus className="w-3 h-3" /> Thêm thuốc
               </button>
             </div>
 
-            <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-0.5">
+            <div className="space-y-2.5 ">
               {formData.medications_list?.map((med, index) => (
                 <div key={med.id || index} className="p-3 bg-slate-50 rounded-xl space-y-2 relative">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex-1 flex items-center gap-1.5">
-                      <span className="text-[10px] font-bold text-slate-400">#{index + 1}</span>
+                      <span className="text-2xs font-bold text-slate-400">#{index + 1}</span>
                       <input
                         type="text"
                         value={med.name}
@@ -847,18 +847,18 @@ export default function MobileMedicalRecordPage() {
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-[9px] font-bold text-slate-500 mb-0.5">Khung giờ nhắc uống</label>
+                      <label className="block text-2xs font-bold text-slate-500 mb-0.5">Khung giờ nhắc uống</label>
                       <input
                         type="text"
                         value={med.times?.join(", ") || "20:00"}
                         onChange={(e) => handleMedChange(index, "times", e.target.value.split(",").map(t => t.trim()))}
                         placeholder="20:00, 08:00"
-                        className="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs font-mono font-bold text-medical-blue bg-white"
+                        className="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs font-bold text-medical-blue bg-white"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[9px] font-bold text-slate-500 mb-0.5">Mục đích / Công dụng</label>
+                      <label className="block text-2xs font-bold text-slate-500 mb-0.5">Mục đích / Công dụng</label>
                       <input
                         type="text"
                         value={med.purpose}
@@ -870,7 +870,7 @@ export default function MobileMedicalRecordPage() {
                   </div>
 
                   <div>
-                    <label className="block text-[9px] font-bold text-slate-500 mb-0.5">Cách dùng & Lưu ý</label>
+                    <label className="block text-2xs font-bold text-slate-500 mb-0.5">Cách dùng & Lưu ý</label>
                     <input
                       type="text"
                       value={med.instructions}
@@ -893,9 +893,9 @@ export default function MobileMedicalRecordPage() {
               <span>Robot sẽ cảnh báo ngay nếu người bệnh vi phạm các điều cấm kỵ này.</span>
             </div>
 
-            <div className="space-y-2 max-h-[320px] overflow-y-auto pr-0.5">
+            <div className="space-y-2 ">
               {formData.contraindications?.map((item, idx) => (
-                <div key={idx} className="p-2.5 rounded-lg bg-red-50/50 border-l-2 border-red-300 flex items-start justify-between space-x-2 text-xs text-slate-800 font-medium leading-relaxed">
+                <div key={idx} className="p-2.5 rounded-lg bg-red-50 flex items-start justify-between space-x-2 text-xs text-slate-800 font-medium leading-relaxed">
                   <div className="flex items-start space-x-2 min-w-0">
                     <span className="text-red-500 font-black text-sm leading-none">•</span>
                     <span>{item}</span>
@@ -935,12 +935,12 @@ export default function MobileMedicalRecordPage() {
         {activeTab === "contact" && (
           <div className="space-y-3.5 flex-1">
             <div className="p-2.5 bg-slate-50 rounded-xl space-y-2.5">
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                Bác Sĩ Điều Trị Chính
+              <label className="block text-2xs font-bold text-slate-600">
+                Bác sĩ điều trị
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[9px] font-bold text-slate-500 mb-0.5">Tên bác sĩ</label>
+                  <label className="block text-2xs font-bold text-slate-500 mb-0.5">Tên bác sĩ</label>
                   <input
                     type="text"
                     value={formData.primary_doctor?.name || ""}
@@ -950,7 +950,7 @@ export default function MobileMedicalRecordPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[9px] font-bold text-slate-500 mb-0.5">Chuyên khoa</label>
+                  <label className="block text-2xs font-bold text-slate-500 mb-0.5">Chuyên khoa</label>
                   <input
                     type="text"
                     value={formData.primary_doctor?.specialty || ""}
@@ -960,7 +960,7 @@ export default function MobileMedicalRecordPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[9px] font-bold text-slate-500 mb-0.5 flex items-center gap-1">
+                  <label className="block text-2xs font-bold text-slate-500 mb-0.5 flex items-center gap-1">
                     <Building className="w-3 h-3 text-indigo-500" /> Đơn vị khám / Bệnh viện
                   </label>
                   <input
@@ -972,22 +972,22 @@ export default function MobileMedicalRecordPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[9px] font-bold text-slate-500 mb-0.5">SĐT phòng khám</label>
+                  <label className="block text-2xs font-bold text-slate-500 mb-0.5">SĐT phòng khám</label>
                   <input
                     type="text"
                     value={formData.primary_doctor?.phone || ""}
                     onChange={(e) => handleDoctorChange("phone", e.target.value)}
                     placeholder="1900565656"
-                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-slate-700 bg-white focus:border-medical-blue focus:ring-0"
+                    className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 bg-white focus:border-medical-blue focus:ring-0"
                   />
                 </div>
               </div>
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+              <label className="block text-2xs font-bold text-slate-600 mb-1 flex items-center gap-1">
                 <Phone className="w-3 h-3 text-emerald-600" />
-                <span>Người Liên Hệ Khẩn Cấp (SOS)</span>
+                <span>Người nhận báo khẩn cấp</span>
               </label>
               <input
                 type="text"
@@ -1001,9 +1001,9 @@ export default function MobileMedicalRecordPage() {
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+              <label className="block text-2xs font-bold text-slate-600 mb-1 flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-indigo-500" />
-                <span>Lời Dặn Dò Thêm Cho Robot AI</span>
+                <span>Dặn thêm An</span>
               </label>
               <textarea
                 name="notes"

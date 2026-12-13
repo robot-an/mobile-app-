@@ -16,7 +16,6 @@ import {
   AlertTriangle,
   Loader2,
   PartyPopper,
-  ClipboardList,
   Link2,
   FileCheck2
 } from "lucide-react";
@@ -31,7 +30,7 @@ import {
   User as FirebaseUser
 } from "@/lib/firebase";
 import { backendFetch } from "@/lib/backend";
-import AppLogo from "@/components/AppLogo";
+import AnFigure from "@/components/landing/AnFigure";
 import ImportLabLinkModal, { ParsedLabImport } from "@/components/ImportLabLinkModal";
 
 function mapLabResultsToBiometrics(results: ParsedLabImport["results"]) {
@@ -221,15 +220,15 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
   };
 
   return (
-    <div className="h-full w-full flex flex-col bg-slate-50 select-none">
+    <div className="an-setup h-full w-full flex flex-col bg-slate-50 select-none">
       {/* Thanh tiến trình (ẩn ở màn hình chào mừng) */}
       {step > 0 && (
         <div className="flex-shrink-0 px-4 pt-4 pb-2 bg-white border-b border-slate-100">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+            <span className="text-2xs font-bold text-slate-500">
               Bước {step}/{STEP_LABELS.length - 1}
             </span>
-            <span className="text-[10px] font-bold text-medical-blue">{STEP_LABELS[step]}</span>
+            <span className="text-2xs font-bold text-medical-blue">{STEP_LABELS[step]}</span>
           </div>
           <div className="flex gap-1">
             {STEP_LABELS.slice(1).map((_, idx) => (
@@ -248,18 +247,11 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
         {/* BƯỚC 0: CHÀO MỪNG */}
         {step === 0 && (
           <div className="h-full flex flex-col items-center justify-center text-center space-y-5 py-6">
-            <AppLogo size="xl" />
+            <div className="w-full max-w-[260px]"><AnFigure view="head" face={11} /></div>
             <div className="space-y-2">
-              <h2 className="text-lg font-black text-navy-900">Chào mừng, {user.displayName?.split(" ").pop() || "Người giám hộ"}!</h2>
-              <p className="text-xs text-slate-500 font-medium max-w-[260px] mx-auto leading-relaxed">
-                Trước khi sử dụng, hãy dành ~2 phút thiết lập Sổ Y Bạ cho người thân để Robot An
-                theo dõi sức khỏe và cảnh báo chính xác.
-              </p>
-            </div>
-            <div className="w-full max-w-[260px] p-3 bg-blue-50/70 border border-blue-100 rounded-xl flex items-center gap-2.5 text-left">
-              <ClipboardList className="w-4 h-4 text-medical-blue flex-shrink-0" />
-              <p className="text-[11px] font-semibold text-slate-700">
-                Thông tin cá nhân → Bệnh lý → Sinh hiệu → Liên hệ khẩn cấp
+              <h2 className="font-head text-2xl font-extrabold text-navy-900">Chào {user.displayName?.split(" ").pop() || "bạn"}!</h2>
+              <p className="text-base text-slate-600 max-w-[320px] mx-auto">
+                Kể cho An nghe về ông bà: tên tuổi, bệnh nền, dị ứng và số người nhà. Mất chừng 2 phút.
               </p>
             </div>
 
@@ -269,7 +261,7 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
               className="inline-flex items-center gap-1.5 text-xs font-bold text-medical-blue hover:text-medical-hover underline underline-offset-2"
             >
               <Link2 className="w-3.5 h-3.5" />
-              <span>Hoặc dán link phiếu xét nghiệm để điền tự động</span>
+              <span>Có link phiếu xét nghiệm? Dán vào đây</span>
             </button>
           </div>
         )}
@@ -279,18 +271,18 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
           <div className="space-y-3.5">
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-1">Đối Tượng</label>
+                <label className="block text-2xs font-bold text-slate-600 mb-1">Đối tượng</label>
                 <select
                   value={formData.target_type}
                   onChange={(e) => updateField("target_type", e.target.value)}
                   className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white font-bold text-slate-900 text-xs focus:border-medical-blue focus:ring-0"
                 >
-                  <option value="elderly">🧓 Người lớn / Cụ</option>
-                  <option value="child">🧒 Trẻ em tập nói</option>
+                  <option value="elderly">Ông bà</option>
+                  <option value="child">Trẻ em</option>
                 </select>
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-1">Giới Tính</label>
+                <label className="block text-2xs font-bold text-slate-600 mb-1">Giới tính</label>
                 <select
                   value={formData.gender}
                   onChange={(e) => updateField("gender", e.target.value)}
@@ -304,9 +296,9 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+              <label className="block text-2xs font-bold text-slate-600 mb-1 flex items-center gap-1">
                 <UserIcon className="w-3 h-3 text-medical-blue" />
-                <span>Họ và Tên *</span>
+                <span>Họ và tên *</span>
               </label>
               <input
                 type="text"
@@ -319,7 +311,7 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-1">Tuổi *</label>
+                <label className="block text-2xs font-bold text-slate-600 mb-1">Tuổi *</label>
                 <input
                   type="number"
                   value={formData.age || ""}
@@ -331,9 +323,9 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
                 />
               </div>
               <div>
-                <label className="block text-[10px] font-bold text-slate-600 mb-1 flex items-center gap-0.5">
+                <label className="block text-2xs font-bold text-slate-600 mb-1 flex items-center gap-0.5">
                   <Droplets className="w-3 h-3 text-red-500" />
-                  <span>Nhóm Máu</span>
+                  <span>Nhóm máu</span>
                 </label>
                 <select
                   value={formData.blood_type}
@@ -353,7 +345,7 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
             </div>
 
             {!isPersonalValid && (
-              <p className="text-[10px] text-slate-400 font-medium">* Vui lòng nhập Họ tên và Tuổi để tiếp tục.</p>
+              <p className="text-2xs text-slate-400 font-medium">* Vui lòng nhập Họ tên và Tuổi để tiếp tục.</p>
             )}
           </div>
         )}
@@ -362,9 +354,9 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
         {step === 2 && (
           <div className="space-y-3.5">
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+              <label className="block text-2xs font-bold text-slate-600 mb-1 flex items-center gap-1">
                 <Heart className="w-3 h-3 text-red-500" />
-                <span>Tiền Sử Bệnh Lý Nền & Phẫu Thuật</span>
+                <span>Tiền Sử Bệnh lý Nền & Phẫu Thuật</span>
               </label>
               <textarea
                 rows={4}
@@ -376,9 +368,9 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+              <label className="block text-2xs font-bold text-slate-600 mb-1 flex items-center gap-1">
                 <ShieldAlert className="w-3 h-3 text-amber-500" />
-                <span>Dị Ứng Thực Phẩm & Thuốc</span>
+                <span>Dị ứng thức ăn và thuốc</span>
               </label>
               <input
                 type="text"
@@ -389,7 +381,7 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
               />
             </div>
 
-            <p className="text-[10px] text-slate-400 font-medium">
+            <p className="text-2xs text-slate-400 font-medium">
               Bạn có thể bổ sung chi tiết bệnh mãn tính & chống chỉ định sau trong trang Sổ Y Bạ.
             </p>
           </div>
@@ -405,7 +397,7 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
 
             <div className="grid grid-cols-2 gap-2.5">
               <div className="p-2.5 bg-white border border-slate-200 rounded-xl space-y-1">
-                <label className="block text-[9px] font-bold uppercase text-slate-500">Huyết Áp Tâm Thu</label>
+                <label className="block text-2xs font-bold text-slate-500">Huyết Áp Tâm Thu</label>
                 <div className="flex items-center gap-1">
                   <input
                     type="number"
@@ -413,12 +405,12 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
                     onChange={(e) => updateBiometric("blood_pressure_systolic", parseInt(e.target.value) || 120)}
                     className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-slate-50"
                   />
-                  <span className="text-[10px] text-slate-500 font-medium">mmHg</span>
+                  <span className="text-2xs text-slate-500 font-medium">mmHg</span>
                 </div>
               </div>
 
               <div className="p-2.5 bg-white border border-slate-200 rounded-xl space-y-1">
-                <label className="block text-[9px] font-bold uppercase text-slate-500">Huyết Áp Tâm Trương</label>
+                <label className="block text-2xs font-bold text-slate-500">Huyết Áp Tâm Trương</label>
                 <div className="flex items-center gap-1">
                   <input
                     type="number"
@@ -426,12 +418,12 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
                     onChange={(e) => updateBiometric("blood_pressure_diastolic", parseInt(e.target.value) || 80)}
                     className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-slate-50"
                   />
-                  <span className="text-[10px] text-slate-500 font-medium">mmHg</span>
+                  <span className="text-2xs text-slate-500 font-medium">mmHg</span>
                 </div>
               </div>
 
               <div className="p-2.5 bg-white border border-slate-200 rounded-xl space-y-1">
-                <label className="block text-[9px] font-bold uppercase text-slate-500">Nhịp Tim</label>
+                <label className="block text-2xs font-bold text-slate-500">Nhịp Tim</label>
                 <div className="flex items-center gap-1">
                   <input
                     type="number"
@@ -439,12 +431,12 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
                     onChange={(e) => updateBiometric("heart_rate_bpm", parseInt(e.target.value) || 75)}
                     className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-slate-50"
                   />
-                  <span className="text-[10px] text-slate-500 font-medium">BPM</span>
+                  <span className="text-2xs text-slate-500 font-medium">BPM</span>
                 </div>
               </div>
 
               <div className="p-2.5 bg-white border border-slate-200 rounded-xl space-y-1">
-                <label className="block text-[9px] font-bold uppercase text-slate-500">SpO2</label>
+                <label className="block text-2xs font-bold text-slate-500">SpO2</label>
                 <div className="flex items-center gap-1">
                   <input
                     type="number"
@@ -452,14 +444,14 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
                     onChange={(e) => updateBiometric("spo2_percent", parseInt(e.target.value) || 98)}
                     className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-slate-50"
                   />
-                  <span className="text-[10px] text-slate-500 font-medium">%</span>
+                  <span className="text-2xs text-slate-500 font-medium">%</span>
                 </div>
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
               <div className="p-2.5 bg-white border border-slate-200 rounded-xl space-y-1">
-                <label className="block text-[9px] font-bold uppercase text-slate-500">Cân Nặng</label>
+                <label className="block text-2xs font-bold text-slate-500">Cân nặng</label>
                 <div className="flex items-center gap-1">
                   <input
                     type="number"
@@ -468,11 +460,11 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
                     placeholder="VD: 60"
                     className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-slate-50"
                   />
-                  <span className="text-[10px] text-slate-500 font-medium">kg</span>
+                  <span className="text-2xs text-slate-500 font-medium">kg</span>
                 </div>
               </div>
               <div className="p-2.5 bg-white border border-slate-200 rounded-xl space-y-1">
-                <label className="block text-[9px] font-bold uppercase text-slate-500">Chiều Cao</label>
+                <label className="block text-2xs font-bold text-slate-500">Chiều cao</label>
                 <div className="flex items-center gap-1">
                   <input
                     type="number"
@@ -481,7 +473,7 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
                     placeholder="VD: 160"
                     className="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-bold text-sm text-slate-900 bg-slate-50"
                   />
-                  <span className="text-[10px] text-slate-500 font-medium">cm</span>
+                  <span className="text-2xs text-slate-500 font-medium">cm</span>
                 </div>
               </div>
             </div>
@@ -492,9 +484,9 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
         {step === 4 && (
           <div className="space-y-3.5">
             <div>
-              <label className="block text-[10px] font-bold text-slate-600 mb-1 flex items-center gap-1">
+              <label className="block text-2xs font-bold text-slate-600 mb-1 flex items-center gap-1">
                 <Phone className="w-3 h-3 text-emerald-600" />
-                <span>Người Liên Hệ Khẩn Cấp (SOS) *</span>
+                <span>Người nhận báo khẩn cấp *</span>
               </label>
               <input
                 type="text"
@@ -504,12 +496,12 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
                 className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm font-bold text-slate-900 bg-white focus:border-medical-blue focus:ring-0"
               />
               {!isContactValid && (
-                <p className="text-[10px] text-slate-400 font-medium mt-1">* Bắt buộc để Robot gọi trợ giúp khi khẩn cấp.</p>
+                <p className="text-2xs text-slate-400 font-medium mt-1">* Bắt buộc để Robot gọi trợ giúp khi khẩn cấp.</p>
               )}
             </div>
 
             <div className="p-2.5 bg-slate-100/70 rounded-xl space-y-2.5">
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-600">
+              <label className="block text-2xs font-bold text-slate-600">
                 Bác Sĩ Điều Trị (Không bắt buộc)
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -525,7 +517,7 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
                   value={formData.primary_doctor?.phone || ""}
                   onChange={(e) => updateDoctor("phone", e.target.value)}
                   placeholder="SĐT phòng khám"
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-mono font-bold text-slate-700 bg-white focus:border-medical-blue focus:ring-0"
+                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold text-slate-700 bg-white focus:border-medical-blue focus:ring-0"
                 />
                 <div className="col-span-2">
                   <input
@@ -556,12 +548,12 @@ export default function SetupWizard({ robotId, user, onComplete }: SetupWizardPr
                   <span>Đã đọc từ phiếu xét nghiệm</span>
                 </div>
                 {formData.diagnosis && (
-                  <p className="text-[11px] text-slate-700"><span className="font-bold">Chẩn đoán:</span> {formData.diagnosis}</p>
+                  <p className="text-2xs text-slate-700"><span className="font-bold">Chẩn đoán:</span> {formData.diagnosis}</p>
                 )}
                 {formData.health_classification && (
-                  <p className="text-[11px] text-slate-700"><span className="font-bold">Phân loại sức khỏe:</span> {formData.health_classification}</p>
+                  <p className="text-2xs text-slate-700"><span className="font-bold">Phân loại sức khỏe:</span> {formData.health_classification}</p>
                 )}
-                <p className="text-[11px] text-slate-700">
+                <p className="text-2xs text-slate-700">
                   <span className="font-bold">Số chỉ số xét nghiệm:</span> {pendingLabImport.results?.length || 0} mục — sẽ lưu vào lịch sử Sổ Y Bạ
                 </p>
               </div>

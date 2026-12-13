@@ -44,7 +44,7 @@ import {
 import { backendFetch } from "@/lib/backend";
 import { useRobotId } from "@/lib/robot-context";
 import UserAvatar from "@/components/UserAvatar";
-import AppLogo from "@/components/AppLogo";
+import AnFace from "@/components/AnFace";
 
 interface Message {
   id: string;
@@ -446,13 +446,13 @@ export default function MobileChatPage() {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden bg-slate-50 pb-16">
+    <div className="flex-1 flex flex-col h-full overflow-hidden pb-[calc(86px+env(safe-area-inset-bottom))] lg:pb-0">
       {/* 1. THANH ĐIỀU KHIỂN CHAT CỐ ĐỊNH PHÍA TRÊN */}
-      <div className="bg-white px-3.5 py-2 border-b border-slate-200 flex items-center justify-between shadow-xs flex-shrink-0 z-10">
+      <div className="bg-white px-4 lg:px-8 pb-3 flex items-center justify-between shadow-xs flex-shrink-0 z-10">
         <div className="flex items-center space-x-2">
           <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
           <p className="text-xs font-bold text-slate-800">
-            {mode === "companion" ? "🧓 Chế độ Đồng Hành" : "🧒 Chế độ Học Nói"}
+            {mode === "companion" ? "Đang đồng hành" : "Đang dạy bé nói"}
           </p>
         </div>
 
@@ -460,7 +460,7 @@ export default function MobileChatPage() {
         <div className="flex items-center space-x-1.5">
           <button
             onClick={() => setAutoSpeak(!autoSpeak)}
-            className={`p-1.5 rounded-lg border transition-colors ${
+            className={`w-11 h-11 grid place-items-center rounded-xl border transition-colors ${
               autoSpeak 
                 ? "bg-emerald-50 text-emerald-700 border-emerald-300" 
                 : "bg-slate-100 text-slate-400 border-slate-200"
@@ -476,13 +476,13 @@ export default function MobileChatPage() {
             title="Mở menu quản lý & lịch sử"
           >
             <Menu className="w-3.5 h-3.5" />
-            <span>Menu</span>
+            <span>Đoạn chat cũ</span>
           </button>
         </div>
       </div>
 
       {/* 2. KHU VỰC CUỘN TIN NHẮN DUY NHẤT (OVERSCROLL CONTAIN) */}
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-3 overscroll-contain">
+      <div className="flex-1 overflow-y-auto p-4 lg:px-[max(2rem,calc((100%-820px)/2))] space-y-4 overscroll-contain">
         {messages.map((msg) => (
           <div
             key={msg.id}
@@ -491,20 +491,18 @@ export default function MobileChatPage() {
             }`}
           >
             {msg.sender === "bot" && (
-              <div className="w-7 h-7 rounded-lg overflow-hidden shadow-xs flex-shrink-0 mb-1 border border-slate-200 bg-white">
-                <img src="/logo-an-mark.svg" alt="An" className="w-full h-full object-contain p-1" />
-              </div>
+              <AnFace n={msg.isEmergency ? 6 : 4} className="w-11 !rounded-lg" />
             )}
 
-            <div className={`max-w-[82%] p-3 rounded-2xl text-xs leading-relaxed shadow-xs ${
+            <div className={`max-w-[82%] px-4 py-3 rounded-2xl text-sm leading-relaxed ${
               msg.sender === "user"
                 ? "bg-medical-blue text-white rounded-br-xs"
                 : msg.isEmergency
-                ? "bg-red-50 text-red-700 border border-red-200 font-semibold rounded-bl-xs animate-pulse"
-                : "bg-white text-slate-900 border border-slate-200 rounded-bl-xs"
+                ? "bg-red-100 text-red-700 font-semibold rounded-bl-xs"
+                : "bg-white text-slate-900 rounded-bl-xs"
             }`}>
               {msg.isEmergency && (
-                <div className="flex items-center gap-1 text-red-600 font-bold text-[11px] mb-1">
+                <div className="flex items-center gap-1 text-red-600 font-bold text-2xs mb-1">
                   <AlertTriangle className="w-3.5 h-3.5" /> Báo động khẩn cấp!
                 </div>
               )}
@@ -512,9 +510,9 @@ export default function MobileChatPage() {
               <p className="whitespace-pre-line">{msg.text}</p>
 
               {msg.rag_sources && msg.rag_sources.length > 0 && (
-                <div className="mt-1.5 pt-1 border-t border-slate-100 flex items-center gap-1 text-[9px] text-emerald-700 font-semibold">
+                <div className="mt-1.5 pt-1 border-t border-slate-100 flex items-center gap-1 text-2xs text-emerald-700 font-semibold">
                   <FileText className="w-3 h-3 text-emerald-600" />
-                  <span>Đã đối chiếu cẩm nang y tế & sổ y bạ</span>
+                  <span>Đã xem sổ y bạ và cẩm nang y tế</span>
                 </div>
               )}
 
@@ -528,7 +526,7 @@ export default function MobileChatPage() {
                     <Volume2 className="w-3 h-3" />
                   </button>
                 )}
-                <span className={`text-[9px] block ml-auto font-medium opacity-60 ${
+                <span className={`text-2xs block ml-auto font-medium opacity-60 ${
                   msg.sender === "user" ? "text-blue-100" : "text-slate-400"
                 }`}>
                   {msg.time}
@@ -537,7 +535,7 @@ export default function MobileChatPage() {
             </div>
 
             {msg.sender === "user" && (
-              <UserAvatar user={user} size="sm" className="w-7 h-7 !rounded-lg mb-1 text-[10px]" />
+              <UserAvatar user={user} size="sm" className="w-7 h-7 !rounded-lg mb-1 text-2xs" />
             )}
           </div>
         ))}
@@ -545,7 +543,7 @@ export default function MobileChatPage() {
         {loading && (
           <div className="flex items-center space-x-2 bg-white px-3 py-2 rounded-xl border border-slate-200 w-fit text-xs text-slate-500 shadow-xs">
             <Sparkles className="w-3.5 h-3.5 text-medical-blue animate-spin" />
-            <span>Chú Kiến An đang suy nghĩ...</span>
+            <span>An đang nghĩ...</span>
           </div>
         )}
 
@@ -573,15 +571,15 @@ export default function MobileChatPage() {
           e.preventDefault();
           handleSend();
         }}
-        className="p-2 bg-white border-t border-slate-200 flex items-center gap-1.5 flex-shrink-0 z-10"
+        className="p-2.5 lg:px-[max(2rem,calc((100%-820px)/2))] lg:py-4 bg-white flex items-center gap-2 flex-shrink-0 z-10"
       >
         <button
           type="button"
           onClick={toggleVoiceInput}
-          className={`p-2 rounded-xl transition-all ${
+          className={`w-12 h-12 grid place-items-center flex-shrink-0 rounded-xl transition-all ${
             isListening
               ? "bg-red-600 text-white animate-bounce shadow-xs"
-              : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              : "bg-blue-100 text-slate-900 hover:bg-blue-200"
           }`}
           title="Nói giọng nói"
         >
@@ -596,16 +594,16 @@ export default function MobileChatPage() {
             isListening 
               ? "Đang lắng nghe..." 
               : mode === "companion"
-              ? "Hỏi Chú Kiến An (VD: Cụ bị ngã, uống thuốc...)"
-              : "Nói cùng Chú Kiến An..."
+              ? "Hỏi An bất cứ gì..."
+              : "Nói cùng An..."
           }
-          className="flex-1 px-3 py-2 rounded-xl border border-slate-200 focus:border-medical-blue focus:ring-0 text-xs bg-slate-50 text-slate-900 font-medium"
+          className="flex-1 min-w-0 h-12 px-4 rounded-xl border border-slate-200 focus:border-medical-blue focus:ring-0 text-sm bg-slate-50 text-slate-900 font-medium"
         />
 
         <button
           type="submit"
           disabled={loading || !input.trim()}
-          className="p-2 bg-medical-blue hover:bg-medical-hover text-white rounded-xl font-bold shadow-xs disabled:opacity-40 transition-transform active:scale-95"
+          className="w-12 !h-12 grid place-items-center flex-shrink-0 bg-medical-blue hover:bg-medical-hover text-white rounded-xl font-bold disabled:opacity-40 transition-transform active:scale-95"
         >
           <Send className="w-4 h-4" />
         </button>
@@ -615,18 +613,18 @@ export default function MobileChatPage() {
       {/* 5. SLIDEBAR TRONG KHUNG DI ĐỘNG (LỊCH SỬ CHAT + CLEAR CHAT + CẨM NANG)     */}
       {/* ========================================================================= */}
       {showSidebar && (
-        <div className="absolute inset-0 z-50 bg-white flex flex-col animate-slideRight">
+        <div className="absolute inset-0 lg:left-auto lg:w-[420px] z-50 bg-white flex flex-col animate-slideRight">
           
           {/* Header Slidebar */}
           <div className="p-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between flex-shrink-0">
             <div className="flex items-center space-x-2">
-              <AppLogo size="sm" showText={false} />
+              <AnFace n={8} className="w-12" />
               <div>
                 <h3 className="text-xs font-bold text-slate-900">
-                  Menu Trợ Lý Kiến An
+                  Các đoạn chat
                 </h3>
-                <p className="text-[10px] text-slate-500 font-medium">
-                  Lịch sử hội thoại & Cẩm nang
+                <p className="text-2xs text-slate-500 font-medium">
+                  Xem lại hoặc bắt đầu đoạn mới
                 </p>
               </div>
             </div>
@@ -660,10 +658,10 @@ export default function MobileChatPage() {
               </button>
             </div>
 
-            {/* Lịch Sử Trò Chuyện */}
+            {/* Lịch sử */}
             <div className="p-2.5 bg-slate-100 border-b border-slate-200 flex items-center space-x-1.5 flex-shrink-0">
               <History className="w-3.5 h-3.5 text-medical-blue" />
-              <span className="text-xs font-bold text-slate-700">Lịch Sử Trò Chuyện ({sessions.length})</span>
+              <span className="text-xs font-bold text-slate-700">Lịch sử ({sessions.length})</span>
             </div>
 
             {(
@@ -681,12 +679,12 @@ export default function MobileChatPage() {
                   </div>
                 </div>
 
-                <div className="flex-1 overflow-y-auto p-3 space-y-2">
+                <div className="flex-1 overflow-y-auto p-3 space-y-2 pb-28 lg:pb-3">
                   {filteredSessions.length === 0 ? (
                     <div className="text-center py-12 text-slate-400 space-y-1.5">
                       <MessageSquare className="w-8 h-8 mx-auto opacity-40" />
                       <p className="text-xs font-semibold">Chưa có lịch sử nào</p>
-                      <p className="text-[10px] text-slate-500">Hãy bắt đầu nhắn tin với Robot An!</p>
+                      <p className="text-2xs text-slate-500">Hãy bắt đầu nhắn tin với Robot An!</p>
                     </div>
                   ) : (
                     filteredSessions.map((sess) => {
@@ -708,9 +706,7 @@ export default function MobileChatPage() {
                         >
                           <div className="flex items-start justify-between gap-1.5">
                             <div className="flex items-center space-x-1.5 min-w-0">
-                              <span className="text-xs">
-                                {sess.mode === "speech_learning" ? "🧒" : "🧓"}
-                              </span>
+                              <AnFace n={sess.mode === "speech_learning" ? 8 : 4} className="w-9 !rounded-md" />
                               <p className="text-xs font-bold text-slate-900 truncate">
                                 {sess.title || "Cuộc trò chuyện"}
                               </p>
@@ -724,11 +720,11 @@ export default function MobileChatPage() {
                             </button>
                           </div>
 
-                          <p className="text-[11px] text-slate-500 truncate mt-1">
+                          <p className="text-2xs text-slate-500 truncate mt-1">
                             {sess.last_message || "Xem nội dung..."}
                           </p>
 
-                          <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-100 text-[10px] text-slate-400 font-medium">
+                          <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-100 text-2xs text-slate-400 font-medium">
                             <span className="flex items-center gap-1">
                               <Clock className="w-3 h-3 text-medical-blue" />
                               {formatSessionDate(sess.updated_at)}
@@ -747,11 +743,6 @@ export default function MobileChatPage() {
               </div>
             )}
 
-          {/* Footer Slidebar */}
-          <div className="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs text-slate-500 flex-shrink-0">
-            <span className="font-semibold">Robot Y Tế - An</span>
-            <span className="text-[10px] bg-slate-200 px-2 py-0.5 rounded-md font-mono">v2.5</span>
-          </div>
         </div>
       )}
     </div>

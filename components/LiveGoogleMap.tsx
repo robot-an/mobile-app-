@@ -148,7 +148,7 @@ export default function LiveGoogleMap({
         <div className="pointer-events-auto flex items-center gap-1 min-w-0 max-w-[75%]">
           <div className="bg-white/95 backdrop-blur-md px-2 py-1 rounded-xl border border-slate-200 shadow-xs min-w-0 flex items-center space-x-1">
             <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${isOnline ? "bg-emerald-500 animate-pulse" : "bg-slate-400"}`} />
-            <p className="text-[10px] font-bold text-slate-900 truncate leading-tight">
+            <p className="text-2xs font-bold text-slate-900 truncate leading-tight">
               {!hasSignal && <span className="text-amber-700">Vị trí cuối · </span>}
               {currentAddress}
             </p>
@@ -160,7 +160,7 @@ export default function LiveGoogleMap({
           <button
             type="button"
             onClick={() => setMapType(mapType === "m" ? "k" : "m")}
-            className="p-1.5 bg-white/95 backdrop-blur-md rounded-xl border border-slate-200 text-slate-700 hover:text-medical-blue shadow-xs text-[11px] font-bold flex items-center gap-1 active:scale-95 transition-all"
+            className="p-1.5 bg-white/95 backdrop-blur-md rounded-xl border border-slate-200 text-slate-700 hover:text-medical-blue shadow-xs text-2xs font-bold flex items-center gap-1 active:scale-95 transition-all"
             title="Chuyển lớp Vệ tinh / Đường"
           >
             <Layers className="w-3.5 h-3.5" />
@@ -205,9 +205,9 @@ export default function LiveGoogleMap({
                 </div>
                 <div className="min-w-0">
                   <h3 className="text-xs font-bold text-slate-900 truncate">
-                    Bản Đồ Định Vị Robot An (Toàn Màn Hình)
+                    An đang ở đâu
                   </h3>
-                  <p className="text-[10px] text-slate-500 truncate font-mono">
+                  <p className="text-2xs text-slate-500 truncate">
                     Tọa độ: {currentLat.toFixed(5)}, {currentLng.toFixed(5)} • Zoom: {zoom}x
                   </p>
                 </div>
@@ -281,7 +281,7 @@ export default function LiveGoogleMap({
                 className="px-3.5 py-2 bg-medical-blue hover:bg-medical-hover text-white text-xs font-bold rounded-xl shadow-xs flex items-center gap-1.5 active:scale-95 transition-all flex-shrink-0"
               >
                 <Navigation className="w-3.5 h-3.5" />
-                <span>Chỉ đường Google Maps ↗</span>
+                <span>Chỉ đường</span>
               </a>
             </div>
 
