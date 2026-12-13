@@ -1,14 +1,40 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import AnFigure from "@/components/landing/AnFigure";
 import { anFonts } from "@/components/landing/fonts";
-import { signInWithGoogle } from "@/lib/firebase";
+import { prepareGoogleSignIn, signInWithGoogle } from "@/lib/firebase";
+
+const PREPARE_TIMEOUT_MS = 8000;
+
+// null = người dùng tự đóng cửa sổ Google, không phải lỗi
+function signInErrorMessage(code?: string): string | null {
+  switch (code) {
+    case "auth/popup-closed-by-user":
+    case "auth/cancelled-popup-request":
+      return null;
+    case "auth/popup-blocked":
+      return "Trình duyệt vừa chặn cửa sổ Google. Bạn bấm lại lần nữa, hoặc cho phép cửa sổ bật lên nhé.";
+    case "auth/network-request-failed":
+      return "Mạng đang yếu nên chưa mở được Google. Bạn kiểm tra mạng rồi bấm lại nhé.";
+    default:
+      return "Đăng nhập chưa được. Bạn bấm lại giúp An nhé.";
+  }
+}
 
 export default function LoginScreen({ onBack }: { onBack?: () => void }) {
   const [near, setNear] = useState(false);
   const [signingIn, setSigningIn] = useState(false);
+  const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Chờ Google tải xong mới cho bấm, để cửa sổ mở ngay và không bị chặn. Mạng kẹt thì vẫn mở nút sau vài giây.
+  useEffect(() => {
+    const done = () => setReady(true);
+    const timer = setTimeout(done, PREPARE_TIMEOUT_MS);
+    prepareGoogleSignIn().then(done);
+    return () => clearTimeout(timer);
+  }, []);
 
   const handleGoogleSignIn = async () => {
     setError(null);
@@ -17,7 +43,7 @@ export default function LoginScreen({ onBack }: { onBack?: () => void }) {
       await signInWithGoogle();
     } catch (err: any) {
       console.error("Lỗi đăng nhập Google:", err);
-      setError(err?.message || "Đăng nhập thất bại, vui lòng thử lại.");
+      setError(signInErrorMessage(err?.code));
     } finally {
       setSigningIn(false);
     }
@@ -39,7 +65,7 @@ export default function LoginScreen({ onBack }: { onBack?: () => void }) {
             onClick={handleGoogleSignIn}
             onPointerEnter={() => setNear(true)}
             onPointerLeave={() => setNear(false)}
-            disabled={signingIn}
+            disabled={signingIn || !ready}
           >
             <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
               <path
@@ -59,7 +85,7 @@ export default function LoginScreen({ onBack }: { onBack?: () => void }) {
                 d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.36 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
               />
             </svg>
-            <span>{signingIn ? "Đang đăng nhập..." : "Đăng nhập bằng Google"}</span>
+            <span>{!ready ? "Đang mở Google..." : signingIn ? "Đang đăng nhập..." : "Đăng nhập bằng Google"}</span>
           </button>
           {onBack && (
             <button type="button" className="an-back" onClick={onBack}>

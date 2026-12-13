@@ -44,6 +44,19 @@ const db = getFirestore(app);
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
 
+// Tải sẵn thư viện đăng nhập của Google trước khi người dùng bấm nút. Trên máy tính Firebase chỉ tải sau khi bấm,
+// mạng chậm thì mất vài giây, lúc đó trình duyệt coi cửa sổ Google là popup tự bật và chặn lại.
+// _popupRedirectResolver là phần nội bộ của Firebase (chưa có API công khai), nên có ?. để bản sau đổi tên cũng không hỏng.
+export async function prepareGoogleSignIn(): Promise<void> {
+  if (Capacitor.isNativePlatform()) return;
+  try {
+    await auth.authStateReady();
+    await (auth as any)._popupRedirectResolver?._initialize?.(auth);
+  } catch (e) {
+    console.warn("Chưa tải sẵn được đăng nhập Google:", e);
+  }
+}
+
 // Đăng nhập Google tương thích cả Web (Popup) và Native App Android/iOS (Capacitor)
 export async function signInWithGoogle() {
   if (Capacitor.isNativePlatform()) {
