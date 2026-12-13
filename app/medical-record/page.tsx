@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Check,
   CheckCircle,
@@ -33,6 +33,8 @@ import {
 } from "@/lib/firebase";
 import { backendFetch } from "@/lib/backend";
 import { useRobotId } from "@/lib/robot-context";
+import { guardedChanges, medicationSummary, stoppedText } from "@/lib/medication";
+import { useGuardian } from "@/components/GuardianPin";
 import SegTabs, { SegItem, SlidePane } from "@/components/SegTabs";
 import { useHeaderAction } from "@/lib/header-action-context";
 import ImportLabLinkModal, { ParsedLabImport } from "@/components/ImportLabLinkModal";
@@ -50,6 +52,9 @@ const TABS: SegItem<TabId>[] = [
 
 export default function MobileMedicalRecordPage() {
   const robotId = useRobotId();
+  const guardian = useGuardian();
+  // Danh mục thuốc đang lưu thật, để biết lần lưu này có bỏ hay đổi thuốc nào không
+  const savedMeds = useRef<MedicationItem[]>([]);
 
   const [activeTab, setActiveTab] = useState<TabId>("personal");
   const [saving, setSaving] = useState(false);
@@ -98,6 +103,7 @@ export default function MobileMedicalRecordPage() {
       const unsub = onSnapshot(doc(db, "medical_records", robotId), (docSnap) => {
         if (docSnap.exists()) {
           const data = docSnap.data() as MedicalRecord;
+          savedMeds.current = data.medications_list || [];
           setFormData((prev) => ({ ...prev, ...data }));
         }
       });
@@ -219,6 +225,18 @@ export default function MobileMedicalRecordPage() {
   };
 
   const saveRecord = async () => {
+    const meds = formData.medications_list || [];
+    const changes = guardedChanges(savedMeds.current, meds);
+    if (changes.length) {
+      const ok = await guardian.ask({
+        title: "Lưu thay đổi về thuốc?",
+        lines: changes,
+        mustAgree: "Thay đổi này đúng theo lời dặn của bác sĩ.",
+        confirmLabel: "Lưu thay đổi"
+      });
+      if (!ok) return;
+    }
+
     setSaving(true);
     setSuccess(false);
     setSaveError(null);
@@ -226,6 +244,8 @@ export default function MobileMedicalRecordPage() {
     try {
       const payload: MedicalRecord = {
         ...formData,
+        // Dòng thuốc An đọc khi trò chuyện phải đi theo danh mục thuốc
+        ...(meds.length || savedMeds.current.length ? { medication_schedule: medicationSummary(meds) } : {}),
         updated_at: new Date().toISOString()
       };
 
@@ -580,6 +600,12 @@ export default function MobileMedicalRecordPage() {
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
+
+                  {med.stopped_at && (
+                    <p className="text-sm font-bold text-emerald-800 bg-emerald-50 rounded-lg px-2.5 py-1.5">
+                      {stoppedText(med.stopped_at)}, An không nhắc nữa. Muốn uống lại thì vào trang Lịch.
+                    </p>
+                  )}
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>

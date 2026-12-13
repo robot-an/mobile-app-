@@ -134,7 +134,7 @@ export default function HomePage() {
       ? schedules
           .filter((s) => !s.days_of_week?.length || s.days_of_week.includes(weekday))
           .map((s) => ({ at: s.time_of_day, title: s.title, isMed: s.schedule_type === "MEDICATION" }))
-      : (record?.medications_list || []).flatMap((med) =>
+      : (record?.medications_list || []).filter((med) => !med.stopped_at).flatMap((med) =>
           (med.times || []).map((t) => ({ at: t, title: `${med.name}${med.dosage ? ` ${med.dosage}` : ""}`, isMed: true }))
         );
     return list.sort((a, b) => a.at.localeCompare(b.at));

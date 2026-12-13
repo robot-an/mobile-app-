@@ -18,6 +18,7 @@ import {
   Check,
   RefreshCw,
   Wifi,
+  KeyRound,
   Loader2,
   AlertTriangle
 } from "lucide-react";
@@ -39,6 +40,7 @@ import { useRobotId } from "@/lib/robot-context";
 import { FCM_TOKEN_STORAGE_KEY } from "@/components/PushNotificationManager";
 import UserAvatar from "@/components/UserAvatar";
 import AnFace from "@/components/AnFace";
+import { useGuardian } from "@/components/GuardianPin";
 
 const MODES = [
   { id: "companion", face: 4, title: "Đồng hành", note: "Cho ông bà", color: "#A9D2FF" },
@@ -62,6 +64,7 @@ function Pick({ face, title, note, color, on, onPick }: { face: number; title: s
 
 export default function MobileSettingsPage() {
   const robotId = useRobotId();
+  const guardian = useGuardian();
 
   const [user, setUser] = useState<FirebaseUser | null>(null);
   const [mode, setMode] = useState<"companion" | "speech_learning">("companion");
@@ -483,6 +486,18 @@ export default function MobileSettingsPage() {
             className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 focus:border-medical-blue"
           />
         </div>
+      </div>
+
+      {/* 4a. MẬT KHẨU NGƯỜI THÂN: hỏi trước khi ngừng, bỏ hoặc sửa thuốc */}
+      <div className="an-card space-y-3">
+        <h2 className="an-h">Mật khẩu người thân</h2>
+        <p className="text-sm font-medium text-slate-600">
+          An hỏi mật khẩu này trước khi ngừng, bỏ hoặc sửa thuốc, để ông bà hay bé không lỡ tay tắt lời nhắc.
+          {guardian.updatedAt && ` Đặt ngày ${new Date(guardian.updatedAt).toLocaleDateString("vi-VN")}.`}
+        </p>
+        <button type="button" onClick={guardian.manage} disabled={guardian.status === "unknown"} className="an-btn w-full disabled:opacity-40">
+          <KeyRound className="w-5 h-5" /> {guardian.status === "set" ? "Đổi mật khẩu" : "Đặt mật khẩu"}
+        </button>
       </div>
 
       {/* 4b. CÀI ĐẶT: KẾT NỐI WIFI CHO ROBOT */}

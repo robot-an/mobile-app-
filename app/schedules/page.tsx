@@ -1,10 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import {
   BookText,
   Check,
+  HeartPulse,
+  KeyRound,
   Plus,
+  RotateCcw,
   Save,
   Trash2,
   Volume2,
@@ -12,69 +15,41 @@ import {
 } from "lucide-react";
 import {
   CareSchedule,
-  MedicalRecord,
+  MedicationItem,
   db,
   doc,
-  setDoc,
   collection,
   addDoc,
   deleteDoc,
+  deleteField,
   updateDoc,
   onSnapshot,
   query,
+  runTransaction,
   where
 } from "@/lib/firebase";
 import { useRobotId } from "@/lib/robot-context";
+import { medicationSummary, stoppedText } from "@/lib/medication";
+import { useGuardian } from "@/components/GuardianPin";
 import AnFace from "@/components/AnFace";
 import SegTabs, { SegItem, SlidePane } from "@/components/SegTabs";
+
+const saveError = (e: any) =>
+  e?.code === "permission-denied"
+    ? "Không có quyền ghi dữ liệu nên CHƯA lưu được."
+    : "Chưa lưu được, có thể do mất mạng. Lịch nhắc vẫn giữ như cũ, bạn thử lại nhé.";
 
 export default function SchedulesPage() {
   const robotId = useRobotId();
 
-  const [schedules, setSchedules] = useState<CareSchedule[]>([
-    {
-      id: "sched_01",
-      robot_id: robotId,
-      title: "Thuốc huyết áp Amlodipine 5mg",
-      schedule_type: "MEDICATION",
-      time_of_day: "08:00",
-      voice_prompt_template: "Dạ cháu Kiến An chào Bác! Đã 8 giờ sáng rồi, Bác nhớ uống 1 viên Amlodipine sau ăn nhé ạ!",
-      is_active: true,
-      days_of_week: [1, 2, 3, 4, 5, 6, 7]
-    },
-    {
-      id: "sched_02",
-      robot_id: robotId,
-      title: "Uống 1 cốc nước ấm & Vận động nhẹ",
-      schedule_type: "HYDRATION",
-      time_of_day: "15:30",
-      voice_prompt_template: "Bác ơi, cháu Kiến An nhắc Bác uống một cốc nước ấm và đi dạo nhẹ nhàng trong nhà nhé ạ!",
-      is_active: true,
-      days_of_week: [1, 2, 3, 4, 5, 6, 7]
-    },
-    {
-      id: "sched_03",
-      robot_id: robotId,
-      title: "Thuốc chống đông Aspirin 81mg",
-      schedule_type: "MEDICATION",
-      time_of_day: "19:00",
-      voice_prompt_template: "Bác ơi, đã đến giờ uống 1 viên Aspirin 81mg sau bữa tối rồi ạ!",
-      is_active: true,
-      days_of_week: [1, 2, 3, 4, 5, 6, 7]
-    }
-  ]);
+  const guardian = useGuardian();
+
+  const [schedules, setSchedules] = useState<CareSchedule[]>([]);
+  const [loaded, setLoaded] = useState(false);
 
   const [completedList, setCompletedList] = useState<string[]>([]);
   const [filterType, setFilterType] = useState<string>("ALL");
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
-  const [medicalRecord, setMedicalRecord] = useState<MedicalRecord | null>(null);
-
-  // Ref luon giu ban schedules moi nhat de dung trong interval/effect ma khong can
-  // dua "schedules" vao dependency (tranh sync lien tuc moi lan Firestore ban ve).
-  const schedulesRef = useRef<CareSchedule[]>(schedules);
-  useEffect(() => {
-    schedulesRef.current = schedules;
-  }, [schedules]);
 
   // Form state thêm mới
   const [newTitle, setNewTitle] = useState("");
@@ -87,79 +62,14 @@ export default function SchedulesPage() {
     try {
       const q = query(collection(db, "care_schedules"), where("robot_id", "==", robotId));
       const unsub = onSnapshot(q, (snapshot) => {
-        if (!snapshot.empty) {
-          const loaded: CareSchedule[] = [];
-          snapshot.forEach((d) => {
-            loaded.push({ id: d.id, ...d.data() } as CareSchedule);
-          });
-          setSchedules(loaded);
-        }
+        setSchedules(snapshot.docs.map((d) => ({ ...d.data(), id: d.id }) as CareSchedule));
+        setLoaded(true);
       });
       return () => unsub();
     } catch (e) {}
   }, [robotId]);
 
-  // Lắng nghe sổ y bạ để lấy chuẩn lịch uống thuốc từ danh mục thuốc (medications_list)
-  useEffect(() => {
-    try {
-      const unsub = onSnapshot(doc(db, "medical_records", robotId), (snap) => {
-        if (snap.exists()) setMedicalRecord(snap.data() as MedicalRecord);
-      });
-      return () => unsub();
-    } catch (e) {}
-  }, [robotId]);
-
-  // Tự động đồng bộ 1 cữ nhắc MEDICATION cho mỗi (thuốc x giờ uống) khai báo trong sổ y bạ.
-  // Cữ nào người dùng tự tắt (is_active=false) vẫn được giữ nguyên qua các lần đồng bộ sau.
-  // Thuốc nào bị xóa khỏi sổ y bạ thì cữ nhắc tự sinh tương ứng cũng được dọn theo.
-  useEffect(() => {
-    const meds = medicalRecord?.medications_list;
-    if (!meds) return;
-
-    const syncFromMedicalRecord = async () => {
-      const desiredIds = new Set<string>();
-
-      for (const med of meds) {
-        for (const time of med.times || []) {
-          const schedId = `auto_${med.id}_${time.replace(":", "")}`;
-          desiredIds.add(schedId);
-
-          const existing = schedulesRef.current.find((s) => s.id === schedId);
-          const payload: Partial<CareSchedule> & { id: string; robot_id: string } = {
-            id: schedId,
-            robot_id: robotId,
-            title: `${med.name} (${med.dosage})`,
-            schedule_type: "MEDICATION",
-            time_of_day: time,
-            voice_prompt_template:
-              `Bác ơi, đã đến giờ uống ${med.dosage} ${med.name} rồi ạ! ${med.instructions || ""}`.trim(),
-            days_of_week: existing?.days_of_week || [1, 2, 3, 4, 5, 6, 7],
-            source: "medical_record",
-            medication_id: med.id
-          };
-          if (!existing) payload.is_active = true;
-
-          try {
-            await setDoc(doc(db, "care_schedules", schedId), payload, { merge: true });
-          } catch (e) {
-            console.warn("Không đồng bộ được cữ thuốc từ Sổ Y Bạ:", e);
-          }
-        }
-      }
-
-      const stale = schedulesRef.current.filter(
-        (s) => s.source === "medical_record" && !desiredIds.has(s.id)
-      );
-      for (const s of stale) {
-        try {
-          await deleteDoc(doc(db, "care_schedules", s.id));
-        } catch (e) {}
-      }
-    };
-
-    syncFromMedicalRecord();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [robotId, JSON.stringify(medicalRecord?.medications_list || [])]);
+  // Cữ thuốc tự sinh từ sổ y bạ được giữ khớp ở components/MedicationScheduleSync.tsx (chạy toàn app).
 
   // Báo thức trên điện thoại giờ chạy toàn app (xem components/ReminderAlarm.tsx trong
   // layout.tsx), không còn gắn theo vòng đời trang này nữa - để chuông vẫn kêu dù đang
@@ -171,24 +81,102 @@ export default function SchedulesPage() {
     );
   };
 
-  const toggleActive = async (id: string, currentVal: boolean) => {
-    setSchedules(prev => prev.map(s => s.id === id ? { ...s, is_active: !currentVal } : s));
+  // Các cữ của cùng một loại thuốc trong sổ y bạ ngừng và uống lại cùng nhau
+  const sameMedicine = (sched: CareSchedule) =>
+    sched.source === "medical_record" && sched.medication_id
+      ? schedules.filter((s) => s.source === "medical_record" && s.medication_id === sched.medication_id)
+      : [sched];
+
+  const doseLines = (sched: CareSchedule) => [
+    sched.title,
+    `Nhắc lúc ${sameMedicine(sched).map((s) => s.time_of_day).sort().join(", ")}`
+  ];
+
+  const toggleActive = async (sched: CareSchedule) => {
+    if (sched.is_active && sched.schedule_type === "MEDICATION") {
+      const ok = await guardian.ask({
+        title: "Tạm tắt nhắc thuốc?",
+        lines: [sched.title, `An sẽ không nhắc cữ ${sched.time_of_day} cho tới khi bật lại.`],
+        confirmLabel: "Tắt cữ này"
+      });
+      if (!ok) return;
+    }
     try {
-      await updateDoc(doc(db, "care_schedules", id), { is_active: !currentVal });
-    } catch (e) {}
+      await updateDoc(doc(db, "care_schedules", sched.id), { is_active: !sched.is_active });
+    } catch (e) {
+      alert(saveError(e));
+    }
   };
 
-  const handleDelete = async (id: string) => {
-    const target = schedules.find((s) => s.id === id);
-    if (target?.source === "medical_record") {
-      alert("Cữ thuốc này lấy từ sổ y bạ. Hãy xóa thuốc trong sổ y bạ để bỏ cữ nhắc này.");
-      return;
-    }
-    if (!confirm("Bạn có chắc muốn xóa lịch nhắc này?")) return;
-    setSchedules(prev => prev.filter(s => s.id !== id));
+  // Ngừng hẳn (đã khỏi) hoặc cho uống lại. Ghi cùng lúc thuốc trong sổ y bạ, mọi cữ nhắc của nó và dòng thuốc mà
+  // An đọc khi trò chuyện, để không còn chỗ nào nhắc tiếp. Dùng transaction nên mất mạng thì báo lỗi, không ghi dở.
+  const setStopped = async (sched: CareSchedule, stop: boolean) => {
+    const group = sameMedicine(sched);
+    const stoppedAt = new Date().toISOString();
+    await runTransaction(db, async (tx) => {
+      const recordRef = doc(db, "medical_records", robotId);
+      if (sched.source === "medical_record") {
+        const list = ((await tx.get(recordRef)).data()?.medications_list || []) as MedicationItem[];
+        const next = list.map((med) => {
+          if (med.id !== sched.medication_id) return med;
+          const { stopped_at: _, ...rest } = med;
+          return stop ? { ...rest, stopped_at: stoppedAt } : rest;
+        });
+        tx.update(recordRef, { medications_list: next, medication_schedule: medicationSummary(next) });
+      }
+      for (const s of group) {
+        tx.update(doc(db, "care_schedules", s.id), { is_active: !stop, stopped_at: stop ? stoppedAt : deleteField() });
+      }
+    });
+  };
+
+  const handleRecovered = async (sched: CareSchedule) => {
+    const ok = await guardian.ask({
+      title: "Đã khỏi, ngừng thuốc này?",
+      lines: doseLines(sched),
+      mustAgree: "Bác sĩ đã đồng ý cho ngừng. Tự bỏ thuốc huyết áp, tim mạch hay tiểu đường có thể nguy hiểm.",
+      confirmLabel: "Ngừng nhắc thuốc này"
+    });
+    if (!ok) return;
     try {
-      await deleteDoc(doc(db, "care_schedules", id));
-    } catch (e) {}
+      await setStopped(sched, true);
+    } catch (e) {
+      console.error("Lỗi ngừng thuốc:", e);
+      alert(saveError(e));
+    }
+  };
+
+  const handleResume = async (sched: CareSchedule) => {
+    const ok = await guardian.ask({
+      title: "Uống lại thuốc này?",
+      lines: doseLines(sched),
+      mustAgree: "Bác sĩ đã dặn uống lại thuốc này.",
+      confirmLabel: "Nhắc lại từ hôm nay"
+    });
+    if (!ok) return;
+    try {
+      await setStopped(sched, false);
+    } catch (e) {
+      console.error("Lỗi nhắc lại thuốc:", e);
+      alert(saveError(e));
+    }
+  };
+
+  const handleDelete = async (sched: CareSchedule) => {
+    const ok = sched.schedule_type === "MEDICATION" && !sched.stopped_at
+      ? await guardian.ask({
+          title: "Xóa cữ thuốc này?",
+          lines: doseLines(sched),
+          mustAgree: "Tôi chắc chắn thuốc này không cần uống nữa.",
+          confirmLabel: "Xóa cữ thuốc"
+        })
+      : confirm("Bạn có chắc muốn xóa lịch nhắc này?");
+    if (!ok) return;
+    try {
+      await deleteDoc(doc(db, "care_schedules", sched.id));
+    } catch (e) {
+      alert(saveError(e));
+    }
   };
 
   const handleAddSchedule = async (e: React.FormEvent) => {
@@ -208,8 +196,7 @@ export default function SchedulesPage() {
     };
 
     try {
-      const docRef = await addDoc(collection(db, "care_schedules"), newSched);
-      setSchedules(prev => [...prev, { id: docRef.id, ...newSched }]);
+      await addDoc(collection(db, "care_schedules"), newSched);
       setShowAddModal(false);
       setNewTitle("");
       setNewPrompt("");
@@ -228,14 +215,20 @@ export default function SchedulesPage() {
     }
   };
 
-  const filtered = schedules.filter(s => {
+  const current = schedules.filter((s) => !s.stopped_at);
+  // Thuốc đã ngừng: mỗi loại một dòng, dù trước đó uống mấy cữ
+  const stopped = schedules.filter(
+    (s) => s.stopped_at && sameMedicine(s).every((other) => s.time_of_day < other.time_of_day || s.id === other.id)
+  );
+
+  const filtered = current.filter(s => {
     if (filterType === "ALL") return true;
     return s.schedule_type === filterType;
   });
 
   // Ô lọc chỉ đếm những cữ còn tồn tại, tránh tỷ lệ vượt 100%
-  const doneCount = schedules.filter((s) => completedList.includes(s.id)).length;
-  const adherencePercent = schedules.length > 0 ? Math.round((doneCount / schedules.length) * 100) : 0;
+  const doneCount = current.filter((s) => completedList.includes(s.id)).length;
+  const adherencePercent = current.length > 0 ? Math.round((doneCount / current.length) * 100) : 0;
 
   const TYPE: Record<string, { name: string; face: number }> = {
     MEDICATION: { name: "Thuốc", face: 5 },
@@ -252,7 +245,7 @@ export default function SchedulesPage() {
   ];
   const sorted = [...filtered].sort((a, b) => a.time_of_day.localeCompare(b.time_of_day));
   const FILTERS: SegItem<string>[] = [
-    { id: "ALL", label: `Tất cả (${schedules.length})` },
+    { id: "ALL", label: `Tất cả (${current.length})` },
     { id: "MEDICATION", label: "Thuốc" },
     { id: "HYDRATION", label: "Nước" },
     { id: "SPEECH_LESSON", label: "Học nói" }
@@ -263,10 +256,10 @@ export default function SchedulesPage() {
       <aside className="an-aside">
         <div className="an-card an-ringcard">
           <span className="ring" style={{ "--p": `${adherencePercent}%` } as React.CSSProperties}>
-            <AnFace n={schedules.length && doneCount === schedules.length ? 18 : 5} />
+            <AnFace n={current.length && doneCount === current.length ? 18 : 5} />
           </span>
           <div>
-            <b>{doneCount}/{schedules.length}</b>
+            <b>{doneCount}/{current.length}</b>
             <span>cữ đã xong hôm nay</span>
           </div>
         </div>
@@ -274,6 +267,17 @@ export default function SchedulesPage() {
         <button type="button" onClick={() => setShowAddModal(true)} className="an-btn">
           <Plus className="w-5 h-5" /> Thêm lịch
         </button>
+
+        {guardian.status === "none" && current.some((s) => s.schedule_type === "MEDICATION") && (
+          <div className="an-card space-y-3">
+            <p className="text-base font-semibold">
+              Đặt mật khẩu người thân để không ai lỡ tay bỏ thuốc của ông bà hay bé.
+            </p>
+            <button type="button" onClick={guardian.manage} className="an-check w-full">
+              <KeyRound className="w-4 h-4" /> Đặt mật khẩu
+            </button>
+          </div>
+        )}
 
         <SegTabs label="Lọc loại cữ nhắc" items={FILTERS} value={filterType} onChange={setFilterType} />
 
@@ -283,7 +287,7 @@ export default function SchedulesPage() {
       </aside>
 
       <SlidePane index={FILTERS.findIndex((f) => f.id === filterType)} className="an-main">
-        {sorted.length === 0 && (
+        {loaded && sorted.length === 0 && (
           <div className="an-card text-center !py-12">
             <AnFace n={16} className="w-32 mx-auto" />
             <p className="font-head font-bold text-lg mt-4">Chưa có cữ nào ở mục này</p>
@@ -317,15 +321,20 @@ export default function SchedulesPage() {
                           <Check className="w-4 h-4" strokeWidth={3} /> {isDone ? "Đã xong" : "Đánh dấu xong"}
                         </button>
                         <label className="relative inline-flex items-center cursor-pointer" title={sched.is_active ? "An đang nhắc cữ này" : "Đang tắt nhắc"}>
-                          <input type="checkbox" checked={sched.is_active} onChange={() => toggleActive(sched.id, sched.is_active)} className="sr-only peer" aria-label={`Nhắc cữ ${sched.title}`} />
+                          <input type="checkbox" checked={sched.is_active} onChange={() => toggleActive(sched)} className="sr-only peer" aria-label={`Nhắc cữ ${sched.title}`} />
                           <div className="an-toggle"></div>
                         </label>
                         {sched.source !== "medical_record" ? (
-                          <button type="button" onClick={() => handleDelete(sched.id)} className="an-del" title="Xóa cữ này" aria-label={`Xóa cữ ${sched.title}`}>
+                          <button type="button" onClick={() => handleDelete(sched)} className="an-del" title="Xóa cữ này" aria-label={`Xóa cữ ${sched.title}`}>
                             <Trash2 className="w-4 h-4" />
                           </button>
                         ) : <span className="an-del" aria-hidden="true" />}
                       </div>
+                      {sched.schedule_type === "MEDICATION" && (
+                        <button type="button" onClick={() => handleRecovered(sched)} className="an-recover">
+                          <HeartPulse className="w-4 h-4" /> Đã khỏi, ngừng thuốc
+                        </button>
+                      )}
                     </li>
                   );
                 })}
@@ -333,6 +342,32 @@ export default function SchedulesPage() {
             </section>
           );
         })}
+
+        {stopped.length > 0 && (filterType === "ALL" || filterType === "MEDICATION") && (
+          <section className="an-card an-list">
+            <h2>Đã ngừng</h2>
+            <ul>
+              {stopped.map((sched) => (
+                <li key={sched.id} className="stopped">
+                  <div className="grow">
+                    <b>{sched.title}</b>
+                    <p>{stoppedText(sched.stopped_at!)}. An không nhắc thuốc này nữa.</p>
+                  </div>
+                  <div className="act">
+                    <button type="button" className="an-check" onClick={() => handleResume(sched)}>
+                      <RotateCcw className="w-4 h-4" /> Uống lại
+                    </button>
+                    {sched.source !== "medical_record" && (
+                      <button type="button" onClick={() => handleDelete(sched)} className="an-del" title="Xóa khỏi danh sách" aria-label={`Xóa ${sched.title} khỏi danh sách`}>
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </SlidePane>
 
       {/* Modal Thêm Lịch Nhắc Mới */}

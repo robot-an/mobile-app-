@@ -191,6 +191,9 @@ label:active>.peer:checked+.an-toggle::after{left:22px}
 .an-list li.done .an-check::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#fff0 30%,#ffffffb3 50%,#fff0 70%);animation:an-sheen .8s var(--out) both}
 @keyframes an-sheen{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 .an-list li.off>time,.an-list li.off>.grow,.an-list li.off>.an-face{opacity:.55}
+.an-list .an-recover{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border-radius:15px;font-weight:700;font-size:15px;color:#24405f;box-shadow:inset 0 0 0 2px #d3e7fb}
+.an-list .an-recover:active{background:#e3effa}
+.an-list li.stopped .grow{grid-column:1/-1;grid-row:auto}.an-list li.stopped b{color:#3a516b}
 .an-del{display:grid;place-items:center;width:44px;height:44px;border-radius:14px;color:#4a627d}button.an-del:active{background:#ffecee;color:#c8102e}span.an-del{display:none}
 .an-list li.bad::before,.an-list li.mid::before{content:"";position:absolute;z-index:0;inset:5px -10px;border-radius:18px;background:#ffecee}.an-list li.mid::before{background:#fff6da}
 .an-list li.bad>*,.an-list li.mid>*{position:relative}

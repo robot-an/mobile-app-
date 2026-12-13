@@ -14,6 +14,8 @@ import {
   getDocs,
   getDoc,
   updateDoc,
+  deleteField,
+  runTransaction,
   serverTimestamp 
 } from "firebase/firestore";
 import { 
@@ -21,6 +23,8 @@ import {
   GoogleAuthProvider, 
   signInWithPopup, 
   signInWithCredential,
+  reauthenticateWithPopup,
+  reauthenticateWithCredential,
   signOut, 
   onAuthStateChanged,
   User 
@@ -60,15 +64,30 @@ export async function prepareGoogleSignIn(): Promise<void> {
 // Đăng nhập Google tương thích cả Web (Popup) và Native App Android/iOS (Capacitor)
 export async function signInWithGoogle() {
   if (Capacitor.isNativePlatform()) {
-    const result = await FirebaseAuthentication.signInWithGoogle();
-    const idToken = result.credential?.idToken;
-    if (!idToken) {
-      throw new Error("Không nhận được ID token từ Google Sign-In trên thiết bị.");
-    }
-    const credential = GoogleAuthProvider.credential(idToken);
-    return signInWithCredential(auth, credential);
+    return signInWithCredential(auth, await nativeGoogleCredential());
   }
   return signInWithPopup(auth, googleProvider);
+}
+
+async function nativeGoogleCredential() {
+  const result = await FirebaseAuthentication.signInWithGoogle();
+  const idToken = result.credential?.idToken;
+  if (!idToken) {
+    throw new Error("Không nhận được ID token từ Google Sign-In trên thiết bị.");
+  }
+  return GoogleAuthProvider.credential(idToken);
+}
+
+// Bắt đăng nhập lại đúng tài khoản người giám hộ (dùng khi quên mật khẩu người thân)
+export async function confirmGuardianAccount() {
+  const user = auth.currentUser;
+  if (!user) throw new Error("Chưa đăng nhập.");
+  if (Capacitor.isNativePlatform()) {
+    return reauthenticateWithCredential(user, await nativeGoogleCredential());
+  }
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  return reauthenticateWithPopup(user, provider);
 }
 
 // Đăng xuất khỏi cả Firebase Web SDK và Native Google Sign-In (nếu đang chạy trong app native)
@@ -105,6 +124,8 @@ export {
   getDocs,
   getDoc,
   updateDoc,
+  deleteField,
+  runTransaction,
   serverTimestamp 
 };
 export type { User };
@@ -123,6 +144,7 @@ export interface MedicationItem {
   purpose: string;                // Công dụng: "Hạ huyết áp"
   remaining_pills?: number;       // Số viên thuốc còn lại trong hộp
   doctor_prescribed?: string;     // Bác sĩ kê đơn
+  stopped_at?: string;            // Người thân xác nhận đã khỏi / ngừng uống (ISO). Không có = đang uống
 }
 
 // 2. Chỉ số Sinh hiệu Baseline
@@ -282,6 +304,7 @@ export interface CareSchedule {
   days_of_week: number[];           // [1, 2, 3, 4, 5, 6, 7] (1: Thứ 2, 7: Chủ nhật)
   source?: "medical_record" | "manual"; // Tự sinh từ Sổ Y Bạ hay người dùng tự thêm tay
   medication_id?: string;           // Trỏ ngược về MedicationItem.id nếu source = medical_record
+  stopped_at?: string;              // Đã ngừng hẳn theo xác nhận của người thân (khác với tắt tạm is_active=false)
   created_at?: any;
 }
 

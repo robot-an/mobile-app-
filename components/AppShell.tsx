@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import MobileHeader from "@/components/MobileHeader";
 import BottomNav from "@/components/BottomNav";
 import ReminderAlarm from "@/components/ReminderAlarm";
+import MedicationScheduleSync from "@/components/MedicationScheduleSync";
+import { GuardianProvider } from "@/components/GuardianPin";
 import PushNotificationManager from "@/components/PushNotificationManager";
 import AuthGate from "@/components/AuthGate";
 import Room, { useNight } from "@/components/Room";
@@ -42,17 +44,20 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       <div className={`an-app ${anFonts} ${night ? "night" : ""} ${isHome ? "at-home" : ""}`}>
         <AuthGate>
           {isHome && <Room night={night} />}
-          <HeaderActionProvider>
-            <MobileHeader />
-            <main className="flex-1 overflow-hidden relative flex flex-col">
-              <PageSlide pathname={pathname}>{children}</PageSlide>
-            </main>
-          </HeaderActionProvider>
+          <GuardianProvider>
+            <HeaderActionProvider>
+              <MobileHeader />
+              <main className="flex-1 overflow-hidden relative flex flex-col">
+                <PageSlide pathname={pathname}>{children}</PageSlide>
+              </main>
+            </HeaderActionProvider>
+          </GuardianProvider>
 
           <BottomNav />
 
           {/* Báo thức nhắc thuốc - chạy nền toàn app */}
           <ReminderAlarm />
+          <MedicationScheduleSync />
 
           {/* Đăng ký nhận thông báo đẩy FCM (SOS & té ngã) trên Android/iOS native */}
           <PushNotificationManager />
