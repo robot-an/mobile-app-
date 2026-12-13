@@ -1,5 +1,6 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
-import { 
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken as getAppCheckTokenRaw, type AppCheck } from "firebase/app-check";
+import {
   getFirestore, 
   doc, 
   onSnapshot, 
@@ -43,6 +44,36 @@ const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
+
+// Firebase App Check (lớp bảo vệ "request đến từ app thật"): dùng khóa reCAPTCHA Enterprise công khai (site key).
+// Khóa này công khai như apiKey ở trên nên để sẵn làm mặc định; có thể ghi đè bằng NEXT_PUBLIC_APPCHECK_SITE_KEY.
+// Chỉ bật trên web (reCAPTCHA cần trình duyệt thật); app native Android/iOS bỏ qua để không hỏng
+// (muốn App Check cho native cần gói @capacitor-firebase/app-check riêng). Backend đang log-only nên
+// dù token chưa hợp lệ cũng không chặn request.
+let appCheck: AppCheck | null = null;
+const appCheckSiteKey = process.env.NEXT_PUBLIC_APPCHECK_SITE_KEY || "6LfkjkYuAAAAAI3Afa6FrRVCkIhUjIqqmm3ty9dZ";
+if (typeof window !== "undefined" && !Capacitor.isNativePlatform() && appCheckSiteKey) {
+  try {
+    appCheck = initializeAppCheck(app, {
+      provider: new ReCaptchaEnterpriseProvider(appCheckSiteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch (e) {
+    console.warn("Không khởi tạo được App Check:", e);
+  }
+}
+
+// Lấy token App Check để gắn vào request lên backend. Trả về null khi chưa bật App Check
+// (hoặc lấy token lỗi) -> backend đang ở chế độ log-only nên vẫn chấp nhận request.
+export async function getAppCheckToken(): Promise<string | null> {
+  if (!appCheck) return null;
+  try {
+    const result = await getAppCheckTokenRaw(appCheck, /* forceRefresh */ false);
+    return result.token;
+  } catch {
+    return null;
+  }
+}
 
 // Đăng nhập Google tương thích cả Web (Popup) và Native App Android/iOS (Capacitor)
 export async function signInWithGoogle() {
