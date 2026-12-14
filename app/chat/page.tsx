@@ -43,6 +43,7 @@ import {
 } from "@/lib/firebase";
 import { backendFetch } from "@/lib/backend";
 import { useRobotId } from "@/lib/robot-context";
+import { cleanReply, speakAsAn, stopAnVoice, unlockAnVoice, VoiceState } from "@/lib/an-voice";
 import UserAvatar from "@/components/UserAvatar";
 import AnFace from "@/components/AnFace";
 
@@ -85,6 +86,8 @@ export default function MobileChatPage() {
   // Quản lý Voice (STT & TTS)
   const [isListening, setIsListening] = useState(false);
   const [autoSpeak, setAutoSpeak] = useState(true);
+  const [voice, setVoice] = useState<{ text: string; state: VoiceState }>({ text: "", state: "idle" });
+  const chatSpeakingRef = useRef(false);
   const recognitionRef = useRef<any>(null);
 
   // Quản lý Fullscreen Sidebar
@@ -150,21 +153,21 @@ export default function MobileChatPage() {
         recognitionRef.current = reco;
       }
     }
-  }, [currentSessionId, mode]);
+  }, [currentSessionId, mode, autoSpeak]);
+
+  // Rời trang chat thì An thôi đọc câu trả lời (không tắt lời nhắc thuốc đang đọc)
+  useEffect(() => () => { if (chatSpeakingRef.current) stopAnVoice(); }, []);
 
   const speakVietnamese = (text: string) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "vi-VN";
-      utterance.rate = mode === "companion" ? 0.9 : 1.0;
-      utterance.pitch = mode === "companion" ? 1.0 : 1.15;
-      window.speechSynthesis.speak(utterance);
-    } catch (e) {}
+    speakAsAn(text, robotId, (state) => {
+      chatSpeakingRef.current = state !== "idle";
+      setVoice({ text, state });
+    });
   };
 
   const toggleVoiceInput = () => {
+    unlockAnVoice();
+    stopAnVoice(); // không để mic nghe lại chính giọng An
     if (!recognitionRef.current) {
       alert("Trình duyệt chưa hỗ trợ Web Speech API. Bạn có thể gõ tin nhắn!");
       return;
@@ -459,7 +462,11 @@ export default function MobileChatPage() {
         {/* Nút Loa & Nút Menu Slidebar */}
         <div className="flex items-center space-x-1.5">
           <button
-            onClick={() => setAutoSpeak(!autoSpeak)}
+            onClick={() => {
+              if (autoSpeak) stopAnVoice();
+              else unlockAnVoice();
+              setAutoSpeak(!autoSpeak);
+            }}
             className={`w-11 h-11 grid place-items-center rounded-xl border transition-colors ${
               autoSpeak 
                 ? "bg-emerald-50 text-emerald-700 border-emerald-300" 
@@ -507,7 +514,7 @@ export default function MobileChatPage() {
                 </div>
               )}
 
-              <p className="whitespace-pre-line">{msg.text}</p>
+              <p className="whitespace-pre-line">{msg.sender === "bot" ? cleanReply(msg.text) : msg.text}</p>
 
               {msg.rag_sources && msg.rag_sources.length > 0 && (
                 <div className="mt-1.5 pt-1 border-t border-slate-100 flex items-center gap-1 text-2xs text-emerald-700 font-semibold">
@@ -519,11 +526,20 @@ export default function MobileChatPage() {
               <div className="flex items-center justify-between mt-1 pt-0.5">
                 {msg.sender === "bot" && (
                   <button
-                    onClick={() => speakVietnamese(msg.text)}
-                    className="text-slate-400 hover:text-medical-blue transition-colors p-0.5"
-                    title="Nghe lại"
+                    onClick={() => {
+                      if (voice.text === msg.text && voice.state !== "idle") {
+                        stopAnVoice();
+                        return;
+                      }
+                      unlockAnVoice();
+                      speakVietnamese(msg.text);
+                    }}
+                    className="text-slate-400 hover:text-medical-blue transition-colors p-1.5 -m-1 flex items-center gap-1 text-2xs font-semibold"
+                    title={voice.text === msg.text && voice.state !== "idle" ? "Dừng đọc" : "Nghe lại"}
                   >
-                    <Volume2 className="w-3 h-3" />
+                    {voice.text === msg.text && voice.state !== "idle"
+                      ? <><VolumeX className="w-3.5 h-3.5" /> {voice.state === "loading" ? "An chuẩn bị đọc..." : "Dừng"}</>
+                      : <Volume2 className="w-3.5 h-3.5" />}
                   </button>
                 )}
                 <span className={`text-2xs block ml-auto font-medium opacity-60 ${
@@ -569,6 +585,7 @@ export default function MobileChatPage() {
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (autoSpeak) unlockAnVoice();
           handleSend();
         }}
         className="p-2.5 bg-white flex items-center gap-2 flex-shrink-0 z-10"
@@ -721,7 +738,7 @@ export default function MobileChatPage() {
                           </div>
 
                           <p className="text-2xs text-slate-500 truncate mt-1">
-                            {sess.last_message || "Xem nội dung..."}
+                            {cleanReply(sess.last_message || "") || "Xem nội dung..."}
                           </p>
 
                           <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-100 text-2xs text-slate-400 font-medium">

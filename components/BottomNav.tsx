@@ -14,6 +14,7 @@ import {
 import AnFace from "@/components/AnFace";
 import SiriVoiceModal from "@/components/SiriVoiceModal";
 import { useRobotId } from "@/lib/robot-context";
+import { unlockAnVoice } from "@/lib/an-voice";
 import { useRobotStatus } from "@/lib/use-robot-status";
 
 const CONNECTION_DOT = {
@@ -119,6 +120,7 @@ export default function BottomNav() {
   };
 
   const handlePointerUp = () => {
+    unlockAnVoice(); // thả nút là thao tác bấm: cho phép An trả lời bằng tiếng sau đó
     if (pressTimerRef.current) {
       clearTimeout(pressTimerRef.current);
       pressTimerRef.current = null;

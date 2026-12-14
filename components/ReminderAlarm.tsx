@@ -6,6 +6,7 @@ import { getVietnamNow } from "@/lib/time";
 import { useRobotId } from "@/lib/robot-context";
 import { useRobotStatus } from "@/lib/use-robot-status";
 import { viaLte } from "@/lib/robot-status";
+import { speakAsAn } from "@/lib/an-voice";
 
 // Chuong bao thuc that (khong can file audio) - tong hop bang Web Audio API,
 // kieu chuong cua 2 not "ding-dong" de nguoi dung phan biet duoc voi tieng thong bao thuong.
@@ -50,6 +51,8 @@ function playBellChime() {
 export default function ReminderAlarm() {
   const robotId = useRobotId();
   const { status, connection } = useRobotStatus(robotId);
+  const robotIdRef = useRef(robotId);
+  robotIdRef.current = robotId;
   const robotSpeaksRef = useRef(false);
   robotSpeaksRef.current = connection === "connected" && !viaLte(status);
   const schedulesRef = useRef<CareSchedule[]>([]);
@@ -76,6 +79,7 @@ export default function ReminderAlarm() {
 
     const checkAlarms = () => {
       const { hhmm, weekday } = getVietnamNow();
+      const toSpeak: string[] = [];
 
       schedulesRef.current.forEach((sched) => {
         if (!sched.is_active) return;
@@ -101,13 +105,13 @@ export default function ReminderAlarm() {
         // 2. Chuông báo thức thật (âm thanh, khác tiếng thông báo thường)
         playBellChime();
 
-        // 3. Đọc to nội dung nhắc bằng giọng tiếng Việt
-        if ("speechSynthesis" in window) {
-          const utter = new SpeechSynthesisUtterance(sched.voice_prompt_template);
-          utter.lang = "vi-VN";
-          window.speechSynthesis.speak(utter);
-        }
+        // 3. Đọc to nội dung nhắc (gộp các lịch cùng giờ ở dưới)
+        if (sched.voice_prompt_template?.trim()) toSpeak.push(sched.voice_prompt_template.trim().replace(/([^.!?…])$/, "$1."));
       });
+
+      // Đọc một lượt: gọi riêng từng lịch thì câu sau cắt ngang câu trước, mất lời nhắc thuốc.
+      // Giọng robot; không tải được thì dùng ngay giọng của máy (xem lib/an-voice.ts).
+      if (toSpeak.length > 0) speakAsAn(toSpeak.join(" "), robotIdRef.current);
 
       firedThisMinuteRef.current.forEach((key) => {
         if (!key.endsWith(`_${hhmm}`)) firedThisMinuteRef.current.delete(key);

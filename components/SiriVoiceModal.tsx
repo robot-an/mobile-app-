@@ -20,6 +20,7 @@ import {
 import { db, collection, addDoc, serverTimestamp } from "@/lib/firebase";
 import { backendFetch } from "@/lib/backend";
 import { useRobotId } from "@/lib/robot-context";
+import { cleanReply, speakAsAn, stopAnVoice, unlockAnVoice } from "@/lib/an-voice";
 
 interface SiriVoiceModalProps {
   isOpen: boolean;
@@ -150,32 +151,13 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
   };
 
   const stopSpeaking = () => {
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch (e) {}
-    }
+    stopAnVoice();
     setIsSpeaking(false);
   };
 
-  // Đọc phản hồi bằng giọng nói tiếng Việt mượt mà
+  // Đọc phản hồi bằng đúng giọng của robot
   const speakText = (text: string) => {
-    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "vi-VN";
-      utterance.rate = 0.95;
-      utterance.pitch = 1.05;
-
-      utterance.onstart = () => setIsSpeaking(true);
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => setIsSpeaking(false);
-
-      window.speechSynthesis.speak(utterance);
-    } catch (e) {
-      setIsSpeaking(false);
-    }
+    speakAsAn(text, robotId, (state) => setIsSpeaking(state === "speaking"));
   };
 
   // Gửi câu hỏi giọng nói tới Gemini 1.5 Pro AI
@@ -282,9 +264,11 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
           {/* Vòng sóng âm thanh co giãn theo nhịp */}
           <button
             onClick={() => {
+              unlockAnVoice();
               if (isListening) {
                 handleSendVoiceQuery();
               } else {
+                stopSpeaking();
                 startListening();
               }
             }}
@@ -336,7 +320,7 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
                 <span>Chú Kiến An trả lời:</span>
               </div>
               <p className="text-xs text-white leading-relaxed font-medium whitespace-pre-line">
-                {response}
+                {cleanReply(response)}
               </p>
             </div>
           )}
@@ -353,9 +337,11 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
       <div className="flex items-center space-x-2 pt-2">
         <button
           onClick={() => {
+            unlockAnVoice();
             if (isListening) {
               handleSendVoiceQuery();
             } else {
+              stopSpeaking();
               startListening();
             }
           }}
