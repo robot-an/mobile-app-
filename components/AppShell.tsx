@@ -31,7 +31,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   // Các trang công khai toàn màn hình (landing, trang tải app)
   if (PUBLIC_ROUTES.includes(pathname)) {
     return (
-      <div className="w-full h-screen max-h-screen bg-white text-slate-900 overflow-hidden flex flex-col items-center">
+      <div className="fixed inset-0 overflow-x-hidden overflow-y-auto text-slate-900 flex flex-col items-center">
         {children}
       </div>
     );

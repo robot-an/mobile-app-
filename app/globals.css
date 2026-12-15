@@ -9,10 +9,19 @@
 
 body {
   color: var(--foreground);
-  background-color: var(--background);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  min-height: 100vh;
   -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Trang gốc đứng yên, chỉ danh sách bên trong mới cuộn. Đừng dùng 100vh ở đây: app mở từ màn hình chính iPhone
+   tính 100vh gồm cả dải đồng hồ nên trang dài hơn màn hình, cả app bị kéo trôi và hiện thanh trượt như web. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--bar, #6cb4ff);
 }
 
 /* Custom Clean Scrollbar */

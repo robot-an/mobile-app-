@@ -27,7 +27,6 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#6CB4FF",
 };
 
 import AppShell from "@/components/AppShell";
@@ -43,8 +42,10 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-touch-fullscreen" content="yes" />
+        {/* Đổi theo từng trang ở lib/status-bar.ts. Để ở đây chứ không để trong viewport, vì thẻ trong viewport là của Next quản lý. */}
+        <meta name="theme-color" content="#6cb4ff" />
       </head>
-      <body className="min-h-screen w-full bg-slate-50 flex justify-center text-slate-900 antialiased selection:bg-medical-blue selection:text-white">
+      <body className="w-full text-slate-900 antialiased selection:bg-medical-blue selection:text-white">
         <AppShell>{children}</AppShell>
       </body>
     </html>

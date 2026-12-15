@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X, Link2, Loader2, AlertTriangle, Sparkles } from "lucide-react";
 import { backendFetch } from "@/lib/backend";
+import { useStatusShade } from "@/lib/status-bar";
 
 export interface ParsedLabImport {
   full_name: string | null;
@@ -34,6 +35,7 @@ interface ImportLabLinkModalProps {
 }
 
 export default function ImportLabLinkModal({ onClose, onImported }: ImportLabLinkModalProps) {
+  useStatusShade(true);
   const [link, setLink] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

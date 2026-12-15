@@ -18,7 +18,7 @@ export default function InstallPage({
   children?: React.ReactNode;
 }) {
   return (
-    <div className={`${anFonts} min-h-screen w-full bg-sky-400 text-navy-900 font-sans`} style={{ fontFamily: "var(--an-body), system-ui, sans-serif" }}>
+    <div className={`${anFonts} flex-none min-h-full w-full bg-sky-400 text-navy-900 font-sans`} style={{ fontFamily: "var(--an-body), system-ui, sans-serif" }}>
       <div className="mx-auto w-full max-w-5xl px-5 pt-5 pb-12 grid gap-x-12 lg:grid-cols-2 lg:items-center lg:min-h-screen">
         <div className="lg:col-start-2">
           <Link href="/landing" className="inline-flex items-center min-h-[44px] font-bold underline underline-offset-4">

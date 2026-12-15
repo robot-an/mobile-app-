@@ -29,6 +29,7 @@ import {
   User as FirebaseUser
 } from "@/lib/firebase";
 import { backendFetch } from "@/lib/backend";
+import { useStatusBar } from "@/lib/status-bar";
 import AnFigure from "@/components/landing/AnFigure";
 import ImportLabLinkModal, { ParsedLabImport } from "@/components/ImportLabLinkModal";
 
@@ -42,6 +43,7 @@ const STEP_LABELS = ["Chào mừng", "Cá nhân", "Bệnh lý", "Liên hệ", "X
 
 export default function SetupWizard({ robotId, user, onComplete }: SetupWizardProps) {
   const [step, setStep] = useState(0);
+  useStatusBar(step > 0 ? "#ffffff" : "#f2f8fe");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showImportModal, setShowImportModal] = useState(false);

@@ -29,6 +29,7 @@ import {
   where
 } from "@/lib/firebase";
 import { useRobotId } from "@/lib/robot-context";
+import { useStatusShade } from "@/lib/status-bar";
 import { medicationSummary, stoppedText } from "@/lib/medication";
 import { TAKEN_NOT_SENT, useTaken } from "@/lib/taken";
 import { useGuardian } from "@/components/GuardianPin";
@@ -51,6 +52,7 @@ export default function SchedulesPage() {
   const { isTaken, mark } = useTaken(robotId);
   const [filterType, setFilterType] = useState<string>("ALL");
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
+  useStatusShade(showAddModal);
 
   // Form state thêm mới
   const [newTitle, setNewTitle] = useState("");

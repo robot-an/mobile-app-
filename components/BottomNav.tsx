@@ -16,6 +16,7 @@ import SiriVoiceModal from "@/components/SiriVoiceModal";
 import { useRobotId } from "@/lib/robot-context";
 import { unlockAnVoice } from "@/lib/an-voice";
 import { useRobotStatus } from "@/lib/use-robot-status";
+import { isIosHomeApp } from "@/lib/status-bar";
 
 const CONNECTION_DOT = {
   connected: "bg-emerald-500",
@@ -100,6 +101,8 @@ export default function BottomNav() {
   const pathname = usePathname();
   const router = useRouter();
   const { connection } = useRobotStatus(useRobotId());
+  const swap = isIosHomeApp();
+  const openChat = () => (swap ? router.replace("/chat") : router.push("/chat"));
 
   const [showVoiceModal, setShowVoiceModal] = useState(false);
   const pressTimerRef = useRef<any>(null);
@@ -127,9 +130,7 @@ export default function BottomNav() {
     }
 
     // Nếu chỉ là chạm nhanh (<380ms), mở trang chat bình thường
-    if (!isLongPressRef.current) {
-      router.push("/chat");
-    }
+    if (!isLongPressRef.current) openChat();
   };
 
   const handlePointerLeave = () => {
@@ -201,7 +202,7 @@ export default function BottomNav() {
                       handlePointerUp();
                     }}
                     onPointerLeave={handlePointerLeave}
-                    onKeyDown={(e) => e.key === "Enter" && router.push("/chat")}
+                    onKeyDown={(e) => e.key === "Enter" && openChat()}
                     onContextMenu={(e) => e.preventDefault()}
                     aria-current={isActive ? "page" : undefined}
                     className={`an-it ${isActive ? "on" : ""}`}
@@ -211,7 +212,7 @@ export default function BottomNav() {
                     <span>{item.label}</span>
                   </button>
                 ) : (
-                  <Link href={item.href} onClick={() => setTarget(item.href)} aria-current={isActive ? "page" : undefined} className={`an-it ${isActive ? "on" : ""}`}>
+                  <Link href={item.href} replace={swap} onClick={() => setTarget(item.href)} aria-current={isActive ? "page" : undefined} className={`an-it ${isActive ? "on" : ""}`}>
                     <span className="ic">
                       <Icon className="w-[22px] h-[22px]" strokeWidth={2.2} />
                       {item.showConnection && <em className={CONNECTION_DOT[connection]} />}

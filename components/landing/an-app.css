@@ -1,14 +1,21 @@
 /* Khung app sau khi đăng nhập. Luôn là giao diện điện thoại: trên máy tính nó nằm gọn giữa màn hình. */
-.an-outer{position:fixed;inset:0;display:grid;place-items:center;background:#b9d3ea url(/an/room/day-blur.webp) center/cover}
+.an-outer{position:fixed;inset:0;display:grid;grid-template:100%/100%;place-items:center;background:#b9d3ea url(/an/room/day-blur.webp) center/cover}
 .an-outer.night{background:#131c33 url(/an/room/night-blur.webp) center/cover}
 .an-app{--spring:cubic-bezier(.2,1.35,.35,1);--out:cubic-bezier(.16,1,.3,1);--g:#ffffffd9;--gl:#ffffff;--gi:#0a2342;--gm:#3a516b;--navh:76px;
- position:relative;width:100%;height:100dvh;overflow:hidden;display:flex;flex-direction:column;background:#eaf4ff;color:#0a2342;font-family:var(--an-body),system-ui,sans-serif;font-weight:500;container-type:size;transform:translateZ(0)}
+ position:relative;width:100%;height:100%;overflow:hidden;display:flex;flex-direction:column;background:#eaf4ff;color:#0a2342;font-family:var(--an-body),system-ui,sans-serif;font-weight:500;container-type:size;transform:translateZ(0)}
 .an-app.night.at-home{background:#0f1a30}
 .an-app.night{--g:#101c36d9;--gl:#ffffff24;--gi:#fff;--gm:#b9d0e8}
 /* Từ 600px trở lên: một màn điện thoại đứng giữa, không kéo giãn */
 @media(min-width:600px){
  .an-app{width:clamp(360px,(100dvh - 32px)*.53,430px);height:min(100dvh - 32px,900px);border-radius:42px;box-shadow:0 0 0 1px #ffffff66,0 50px 90px -30px #0a2342a6}
 }
+/* Trên điện thoại khung app phủ kín, nên nền phía sau cùng màu với đầu trang để dải đồng hồ iPhone liền một mảng */
+@media(max-width:599.98px){.an-outer,.an-outer.night{background:var(--bar)}}
+/* Cuộn như app: không thanh trượt, kéo hết danh sách thì dừng ở đó chứ không lôi cả trang; kéo đầu trang và menu thì đứng yên */
+.an-app,.an-app *{scrollbar-width:none;-webkit-touch-callout:none}
+.an-app ::-webkit-scrollbar{display:none}
+.an-app :is(.an-page,.an-home,.an-sky,.overflow-y-auto){overscroll-behavior-y:contain}
+.an-top,.an-nav{touch-action:none}
 .an-app>main{min-height:0}
 .an-face{position:relative;display:block;flex:none;aspect-ratio:4/3;border-radius:14px;background:#000;overflow:hidden}
 .an-face i{position:absolute;inset:-31%;background:url(/an/faces.webp) 0 0/600% 400%}
@@ -17,6 +24,9 @@
 .an-room{position:absolute;inset:0;overflow:hidden;animation:an-fade .5s}
 .an-room .scene{position:absolute;left:50%;top:0;translate:-50% 0;width:max(100cqw,54cqh);aspect-ratio:972/1800}
 .an-room img{display:block;width:100%;height:100%}
+/* Mép trên của phòng tan dần vào màu dải đồng hồ */
+.an-room::after{content:"";position:absolute;inset:0 0 auto;height:calc(96px + env(safe-area-inset-top));background:linear-gradient(#dfeaf4,#dfeaf400)}
+.night .an-room::after{background:linear-gradient(#17233e,#17233e00)}
 #an-stage{position:absolute;inset:0}
 #an-stage .face{position:absolute;left:43.47%;top:28.5%;width:13.06%;height:5.29%;background:url(/an/faces.webp) 0 0/600% 400%;mix-blend-mode:screen;animation:an-blink2 4.6s infinite}
 #an-stage .say{position:absolute;left:50%;bottom:81%;translate:-50% 0;width:max-content;max-width:min(300px,80cqw);padding:9px 16px;border-radius:18px;background:#fff;color:#0a2342;font-weight:700;font-size:15px;line-height:1.35;text-align:center;text-wrap:balance;box-shadow:0 10px 22px -12px #0a234299;animation:an-pop .5s var(--spring)}
@@ -27,7 +37,7 @@
 @keyframes an-pop{from{opacity:0;transform:translateY(8px) scale(.86)}}
 
 /* Đầu trang */
-.an-top{position:relative;z-index:2;flex:none;display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;background:#6cb4ff;color:#0a2342;transition:background .4s,color .4s}
+.an-top{position:relative;z-index:2;flex:none;display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;background:#6cb4ff;color:#0a2342}
 .an-top h1{font-family:var(--an-head),sans-serif;font-weight:800;font-size:21px;line-height:1.2;letter-spacing:-.035em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .an-top p{font-size:13px;line-height:1.35;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .an-top.orange{background:#f2672b}.an-top.sun{background:#ffc83a}.an-top.ink{background:#0a2342;color:#fff}.an-top.white{background:#fff}

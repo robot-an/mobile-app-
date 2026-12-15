@@ -179,10 +179,11 @@ export default function MobileChatPage() {
   const [searchQuery, setSearchQuery] = useState("");
 
   const [messages, setMessages] = useState<Message[]>([]);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
+  // Chỉ cuộn đúng khung tin nhắn. scrollIntoView cuộn luôn cả trang bên ngoài, trên iPhone đầu trang bị đẩy lệch.
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: "smooth" });
   };
 
   useEffect(() => {
@@ -618,7 +619,7 @@ export default function MobileChatPage() {
       </div>
 
       {/* 2. KHU VỰC CUỘN TIN NHẮN DUY NHẤT (OVERSCROLL CONTAIN) */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 overscroll-contain">
+      <div ref={listRef} className="flex-1 overflow-y-auto p-4 space-y-4 overscroll-contain">
         {messages.map((msg) => (
           <Bubble
             key={msg.id}
@@ -654,7 +655,6 @@ export default function MobileChatPage() {
           </div>
         )}
 
-        <div ref={messagesEndRef} />
       </div>
 
       {/* 4. THANH NHẬP TIN NHẮN CỐ ĐỊNH ĐÁY */}

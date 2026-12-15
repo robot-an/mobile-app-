@@ -12,6 +12,7 @@ import {
   Minus,
   Compass
 } from "lucide-react";
+import { useStatusShade } from "@/lib/status-bar";
 
 interface LiveGoogleMapProps {
   latitude: number;
@@ -60,6 +61,7 @@ export default function LiveGoogleMap({
   const [mapType, setMapType] = useState<"m" | "k">("m"); // m: roadmap, k: satellite
   const [zoom, setZoom] = useState<number>(16);
   const [isExpanded, setIsExpanded] = useState<boolean>(false);
+  useStatusShade(isExpanded, "#0a2342", 0.8);
 
   const [currentAddress, setCurrentAddress] = useState<string>("Đang tìm địa chỉ...");
 

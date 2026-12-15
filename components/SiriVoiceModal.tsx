@@ -25,6 +25,7 @@ import { canRecord, recordWav, Recording } from "@/lib/record-wav";
 import { Heard, LISTEN_FAILED, NOT_HEARD, sendRecording } from "@/lib/listen";
 import { cleanReply, stopAnVoice, unlockAnVoice } from "@/lib/an-voice";
 import { speakIfOn } from "@/lib/voice-pref";
+import { useStatusShade } from "@/lib/status-bar";
 
 interface SiriVoiceModalProps {
   isOpen: boolean;
@@ -37,6 +38,7 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
   const robotId = useRobotId();
   const mode = useRobotMode(robotId);
   const learning = mode === "speech_learning";
+  useStatusShade(isOpen, "#0a2342", 0.85);
 
   const [transcript, setTranscript] = useState("");
   const [interimText, setInterimText] = useState("");

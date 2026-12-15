@@ -11,6 +11,8 @@ import { useRobotId } from "@/lib/robot-context";
 import { useRobotStatus } from "@/lib/use-robot-status";
 import { useRobotMode } from "@/lib/use-robot-mode";
 import { getVietnamNow } from "@/lib/time";
+import { useNight } from "@/components/Room";
+import { useStatusBar } from "@/lib/status-bar";
 
 // Mỗi trang một màu, giống các thẻ trên landing; số face là nét mặt của An ở trang đó
 const PAGES: Record<string, { title: string; subtitle: string; tone: string; face: number }> = {
@@ -23,8 +25,15 @@ const PAGES: Record<string, { title: string; subtitle: string; tone: string; fac
   "/settings": { title: "Cài đặt", subtitle: "Tính cách, giọng nói", tone: "", face: 10 },
 };
 
+// Màu thật của từng tone (khớp .an-top trong an-app.css), để dải sau đồng hồ iPhone liền với đầu trang
+const TONE_COLOR: Record<string, string> = { "": "#6cb4ff", ink: "#0a2342", white: "#ffffff", orange: "#f2672b", sun: "#ffc83a" };
+const homeColor = (night: boolean) => (night ? "#17233e" : "#dfeaf4");
+
 export default function MobileHeader() {
   const pathname = usePathname();
+  const night = useNight();
+  const tone = (PAGES[pathname] ?? PAGES["/"]).tone;
+  useStatusBar(tone === "home" ? homeColor(night) : TONE_COLOR[tone]);
   const { action: headerAction } = useHeaderActionContext();
   const robotId = useRobotId();
 

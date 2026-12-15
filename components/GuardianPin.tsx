@@ -4,6 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { AlertTriangle, KeyRound, Loader2, X } from "lucide-react";
 import { confirmGuardianAccount, db, doc, onSnapshot, prepareGoogleSignIn, runTransaction } from "@/lib/firebase";
 import { useRobotId } from "@/lib/robot-context";
+import { useStatusShade } from "@/lib/status-bar";
 import {
   GuardianPinRecord,
   PIN_LENGTH,
@@ -175,6 +176,7 @@ function GuardianDialog({ robotId, pin, startView, request, onSavePin, onDone }:
   onSavePin: (next: string, previousHash: string | null) => Promise<void>;
   onDone: (ok: boolean) => void;
 }) {
+  useStatusShade(true);
   const [view, setView] = useState<View>(startView);
   const [entered, setEntered] = useState("");
   const [next, setNext] = useState("");
