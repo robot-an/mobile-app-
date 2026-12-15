@@ -37,6 +37,7 @@ import {
 } from "@/lib/firebase";
 import { backendFetch } from "@/lib/backend";
 import { useRobotId } from "@/lib/robot-context";
+import { setVoiceOn, useVoiceOn } from "@/lib/voice-pref";
 import { FCM_TOKEN_STORAGE_KEY } from "@/components/PushNotificationManager";
 import UserAvatar from "@/components/UserAvatar";
 import AnFace from "@/components/AnFace";
@@ -72,7 +73,7 @@ export default function MobileSettingsPage() {
   const [volume, setVolume] = useState<number>(85);
   const [voiceGender, setVoiceGender] = useState<"female" | "male">("female");
   const [speechSpeed, setSpeechSpeed] = useState<"slow" | "normal">("normal");
-  const [autoSpeak, setAutoSpeak] = useState<boolean>(true);
+  const autoSpeak = useVoiceOn();
   const [autoSos, setAutoSos] = useState<boolean>(true);
   const [fallSensitivity, setFallSensitivity] = useState<"low" | "medium" | "high">("medium");
   const [emergencyPhone, setEmergencyPhone] = useState<string>("0912.345.678");
@@ -108,7 +109,6 @@ export default function MobileSettingsPage() {
         if (parsed.volume !== undefined) setVolume(parsed.volume);
         if (parsed.voice_gender) setVoiceGender(parsed.voice_gender);
         if (parsed.speech_speed) setSpeechSpeed(parsed.speech_speed);
-        if (parsed.auto_speak !== undefined) setAutoSpeak(parsed.auto_speak);
         if (parsed.auto_sos !== undefined) setAutoSos(parsed.auto_sos);
         if (parsed.fall_sensitivity) setFallSensitivity(parsed.fall_sensitivity);
         if (parsed.emergency_phone) setEmergencyPhone(parsed.emergency_phone);
@@ -124,7 +124,6 @@ export default function MobileSettingsPage() {
         if (data.volume !== undefined) setVolume(data.volume);
         if (data.voice_gender) setVoiceGender(data.voice_gender);
         if (data.speech_speed) setSpeechSpeed(data.speech_speed);
-        if (data.auto_speak !== undefined) setAutoSpeak(data.auto_speak);
         if (data.auto_sos !== undefined) setAutoSos(data.auto_sos);
         if (data.fall_sensitivity) setFallSensitivity(data.fall_sensitivity);
       }
@@ -411,7 +410,7 @@ export default function MobileSettingsPage() {
               checked={autoSpeak}
               onChange={(e) => {
                 const val = e.target.checked;
-                setAutoSpeak(val);
+                setVoiceOn(val);
                 triggerAutoSave({ autoSpeak: val });
               }}
               className="sr-only peer"

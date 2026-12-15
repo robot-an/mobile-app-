@@ -7,7 +7,7 @@ import { getVietnamNow } from "@/lib/time";
 import { useRobotId } from "@/lib/robot-context";
 import { useRobotStatus } from "@/lib/use-robot-status";
 import { viaLte } from "@/lib/robot-status";
-import { speakAsAn } from "@/lib/an-voice";
+import { speakIfOn } from "@/lib/voice-pref";
 import { TAKEN_NOT_SENT, useTaken } from "@/lib/taken";
 import AnFace from "@/components/AnFace";
 
@@ -158,7 +158,8 @@ export default function ReminderAlarm() {
 
       // Đọc một lượt: gọi riêng từng lịch thì câu sau cắt ngang câu trước, mất lời nhắc thuốc.
       // Giọng robot; không tải được thì dùng ngay giọng của máy (xem lib/an-voice.ts).
-      if (toSpeak.length > 0) speakAsAn(toSpeak.join(" "), robotIdRef.current);
+      // Đã tắt loa thì chỉ còn chuông ngắn và thẻ nhắc trên màn hình, không đọc thành lời.
+      if (toSpeak.length > 0) speakIfOn(toSpeak.join(" "), robotIdRef.current);
 
       firedThisMinuteRef.current.forEach((key) => {
         if (!key.endsWith(`_${hhmm}`)) firedThisMinuteRef.current.delete(key);

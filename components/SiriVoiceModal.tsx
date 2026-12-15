@@ -23,7 +23,8 @@ import { useRobotId } from "@/lib/robot-context";
 import { useRobotMode } from "@/lib/use-robot-mode";
 import { canRecord, recordWav, Recording } from "@/lib/record-wav";
 import { Heard, LISTEN_FAILED, NOT_HEARD, sendRecording } from "@/lib/listen";
-import { cleanReply, speakAsAn, stopAnVoice, unlockAnVoice } from "@/lib/an-voice";
+import { cleanReply, stopAnVoice, unlockAnVoice } from "@/lib/an-voice";
+import { speakIfOn } from "@/lib/voice-pref";
 
 interface SiriVoiceModalProps {
   isOpen: boolean;
@@ -212,7 +213,8 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
 
   // Đọc phản hồi bằng đúng giọng của robot
   const speakText = (text: string) => {
-    speakAsAn(text, robotId, (state) => setIsSpeaking(state === "speaking"));
+    if (!openRef.current) return; // đã đóng bảng trong lúc An đang nghĩ
+    speakIfOn(text, robotId, (state) => setIsSpeaking(state === "speaking"));
   };
 
   // Gửi câu hỏi giọng nói tới Gemini 1.5 Pro AI

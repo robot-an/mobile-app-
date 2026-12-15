@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { memo, useCallback, useState, useEffect, useRef } from "react";
 import {
   Send,
   Mic,
@@ -46,6 +46,7 @@ import { useRobotMode } from "@/lib/use-robot-mode";
 import { canRecord, recordWav, Recording } from "@/lib/record-wav";
 import { Heard, LISTEN_FAILED, NOT_HEARD, sendRecording } from "@/lib/listen";
 import { cleanReply, speakAsAn, stopAnVoice, unlockAnVoice, VoiceState } from "@/lib/an-voice";
+import { isVoiceOn, setVoiceOn, useVoiceOn } from "@/lib/voice-pref";
 import UserAvatar from "@/components/UserAvatar";
 import AnFace from "@/components/AnFace";
 
@@ -78,6 +79,81 @@ function greetingMessage(mode: "companion" | "speech_learning"): Message {
   };
 }
 
+// Ghi nhớ từng bóng tin: gõ chữ hay đổi trạng thái loa chỉ vẽ lại đúng bóng liên quan, không phải cả trăm tin
+const Bubble = memo(function Bubble({ msg, user, voiceState, onSpeak }: {
+  msg: Message;
+  user: FirebaseUser | null;
+  voiceState: VoiceState;
+  onSpeak: (text: string) => void;
+}) {
+  const speaking = voiceState !== "idle";
+  return (
+    <div
+      className={`flex items-end gap-2 ${
+        msg.sender === "user" ? "justify-end" : "justify-start"
+      }`}
+    >
+      {msg.sender === "bot" && (
+        <AnFace n={msg.isEmergency ? 6 : 4} className="w-11 !rounded-lg" />
+      )}
+
+      <div className={`max-w-[82%] px-4 py-3 rounded-2xl text-sm leading-relaxed ${
+        msg.sender === "user"
+          ? "bg-medical-blue text-white rounded-br-xs"
+          : msg.isEmergency
+          ? "bg-red-100 text-red-700 font-semibold rounded-bl-xs"
+          : "bg-white text-slate-900 rounded-bl-xs"
+      }`}>
+        {msg.isEmergency && (
+          <div className="flex items-center gap-1 text-red-600 font-bold text-2xs mb-1">
+            <AlertTriangle className="w-3.5 h-3.5" /> Báo động khẩn cấp!
+          </div>
+        )}
+
+        <p className="whitespace-pre-line">{msg.sender === "bot" ? cleanReply(msg.text) : msg.text}</p>
+
+        {msg.rag_sources && msg.rag_sources.length > 0 && (
+          <div className="mt-1.5 pt-1 border-t border-slate-100 flex items-center gap-1 text-2xs text-emerald-700 font-semibold">
+            <FileText className="w-3 h-3 text-emerald-600" />
+            <span>Đã xem sổ y bạ và cẩm nang y tế</span>
+          </div>
+        )}
+
+        <div className="flex items-center justify-between mt-1 pt-0.5">
+          {msg.sender === "bot" && (
+            <button
+              onClick={() => {
+                if (speaking) {
+                  stopAnVoice();
+                  return;
+                }
+                unlockAnVoice();
+                onSpeak(msg.text);
+              }}
+              className="text-slate-400 hover:text-medical-blue transition-colors p-1.5 -m-1 flex items-center gap-1 text-2xs font-semibold"
+              title={speaking ? "Dừng đọc" : "Nghe lại"}
+            >
+              {speaking
+                ? <><VolumeX className="w-3.5 h-3.5" /> {voiceState === "loading" ? "An chuẩn bị đọc..." : "Dừng"}</>
+                : <Volume2 className="w-3.5 h-3.5" />}
+            </button>
+          )}
+          <span className={`text-2xs block ml-auto font-medium opacity-60 ${
+            msg.sender === "user" ? "text-blue-100" : "text-slate-400"
+          }`}>
+            {msg.time}
+          </span>
+        </div>
+      </div>
+
+      {msg.sender === "user" && (
+        <UserAvatar user={user} size="sm" className="w-7 h-7 !rounded-lg mb-1 text-2xs" />
+      )}
+    </div>
+  );
+}, (a, b) => a.user === b.user && a.voiceState === b.voiceState && a.onSpeak === b.onSpeak &&
+  a.msg.id === b.msg.id && a.msg.text === b.msg.text && a.msg.time === b.msg.time && a.msg.isEmergency === b.msg.isEmergency);
+
 export default function MobileChatPage() {
   const robotId = useRobotId();
   const [user, setUser] = useState<FirebaseUser | null>(null);
@@ -87,7 +163,7 @@ export default function MobileChatPage() {
 
   // Quản lý Voice (STT & TTS)
   const [isListening, setIsListening] = useState(false);
-  const [autoSpeak, setAutoSpeak] = useState(true);
+  const autoSpeak = useVoiceOn();
   const [voice, setVoice] = useState<{ text: string; state: VoiceState }>({ text: "", state: "idle" });
   const chatSpeakingRef = useRef(false);
   const recognitionRef = useRef<any>(null);
@@ -142,12 +218,17 @@ export default function MobileChatPage() {
         recognitionRef.current = reco;
       }
     }
-  }, [currentSessionId, mode, autoSpeak]);
+  }, [currentSessionId, mode]);
 
   // Rời trang chat thì An thôi đọc câu trả lời (không tắt lời nhắc thuốc đang đọc)
-  useEffect(() => () => {
-    if (chatSpeakingRef.current) stopAnVoice();
-    cancelRecording();
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false; // câu trả lời về sau khi đã rời trang thì không đọc
+      if (chatSpeakingRef.current) stopAnVoice();
+      cancelRecording();
+    };
   }, []);
 
   const cancelRecording = () => {
@@ -159,7 +240,7 @@ export default function MobileChatPage() {
   // Lời nhắn của An chỉ hiện trên máy, không lưu vào đoạn chat
   const sayLocally = (text: string) => {
     setMessages((prev) => [...prev, { id: "local_" + Date.now(), session_id: currentSessionId, sender: "bot", text, time: "Vừa xong" }]);
-    if (autoSpeak) speakVietnamese(text);
+    if (mountedRef.current && isVoiceOn()) speakVietnamese(text);
   };
 
   // Bé tập nói: gửi tiếng thật để An chấm phát âm
@@ -200,12 +281,12 @@ export default function MobileChatPage() {
     else sayLocally(NOT_HEARD);
   };
 
-  const speakVietnamese = (text: string) => {
+  const speakVietnamese = useCallback((text: string) => {
     speakAsAn(text, robotId, (state) => {
       chatSpeakingRef.current = state !== "idle";
       setVoice({ text, state });
     });
-  };
+  }, [robotId]);
 
   const toggleVoiceInput = () => {
     unlockAnVoice();
@@ -422,21 +503,21 @@ export default function MobileChatPage() {
     setLoading(true);
 
     try {
-      await addDoc(collection(db, "chat_history"), {
-        session_id: activeSessionId,
-        robot_id: robotId,
-        sender: "user",
-        text: queryText,
-        user_uid: user?.uid || "anonymous",
-        timestamp: serverTimestamp()
-      });
-
-      try {
-        await setDoc(doc(db, "chat_sessions", activeSessionId), {
+      // Lưu câu hỏi và hỏi An cùng lúc, không bắt An chờ hai lần ghi xong mới bắt đầu nghĩ
+      const saved = Promise.all([
+        addDoc(collection(db, "chat_history"), {
+          session_id: activeSessionId,
+          robot_id: robotId,
+          sender: "user",
+          text: queryText,
+          user_uid: user?.uid || "anonymous",
+          timestamp: serverTimestamp()
+        }),
+        setDoc(doc(db, "chat_sessions", activeSessionId), {
           last_message: queryText,
           updated_at: serverTimestamp()
-        }, { merge: true });
-      } catch (e) {}
+        }, { merge: true })
+      ]).catch((e) => console.error("Lỗi lưu câu hỏi:", e));
 
       const data = answer ? { success: true, data: answer } : await (await backendFetch(`/api/chat`, {
         method: "POST",
@@ -454,10 +535,12 @@ export default function MobileChatPage() {
       const isEmergency = data.data?.is_emergency || false;
       const ragSources = data.data?.rag_sources_used || [];
 
-      if (autoSpeak && replyText) {
+      // Xem công tắc loa lúc này, không phải lúc bấm gửi: có thể vừa tắt trong khi An đang nghĩ
+      if (replyText && mountedRef.current && isVoiceOn()) {
         speakVietnamese(replyText);
       }
 
+      await saved; // câu hỏi phải vào đoạn chat trước câu trả lời
       await addDoc(collection(db, "chat_history"), {
         session_id: activeSessionId,
         robot_id: robotId,
@@ -512,11 +595,7 @@ export default function MobileChatPage() {
         {/* Nút Loa & Nút Menu Slidebar */}
         <div className="flex items-center space-x-1.5">
           <button
-            onClick={() => {
-              if (autoSpeak) stopAnVoice();
-              else unlockAnVoice();
-              setAutoSpeak(!autoSpeak);
-            }}
+            onClick={() => setVoiceOn(!autoSpeak)}
             className={`w-11 h-11 grid place-items-center rounded-xl border transition-colors ${
               autoSpeak 
                 ? "bg-emerald-50 text-emerald-700 border-emerald-300" 
@@ -541,69 +620,13 @@ export default function MobileChatPage() {
       {/* 2. KHU VỰC CUỘN TIN NHẮN DUY NHẤT (OVERSCROLL CONTAIN) */}
       <div className="flex-1 overflow-y-auto p-4 space-y-4 overscroll-contain">
         {messages.map((msg) => (
-          <div
+          <Bubble
             key={msg.id}
-            className={`flex items-end gap-2 ${
-              msg.sender === "user" ? "justify-end" : "justify-start"
-            }`}
-          >
-            {msg.sender === "bot" && (
-              <AnFace n={msg.isEmergency ? 6 : 4} className="w-11 !rounded-lg" />
-            )}
-
-            <div className={`max-w-[82%] px-4 py-3 rounded-2xl text-sm leading-relaxed ${
-              msg.sender === "user"
-                ? "bg-medical-blue text-white rounded-br-xs"
-                : msg.isEmergency
-                ? "bg-red-100 text-red-700 font-semibold rounded-bl-xs"
-                : "bg-white text-slate-900 rounded-bl-xs"
-            }`}>
-              {msg.isEmergency && (
-                <div className="flex items-center gap-1 text-red-600 font-bold text-2xs mb-1">
-                  <AlertTriangle className="w-3.5 h-3.5" /> Báo động khẩn cấp!
-                </div>
-              )}
-
-              <p className="whitespace-pre-line">{msg.sender === "bot" ? cleanReply(msg.text) : msg.text}</p>
-
-              {msg.rag_sources && msg.rag_sources.length > 0 && (
-                <div className="mt-1.5 pt-1 border-t border-slate-100 flex items-center gap-1 text-2xs text-emerald-700 font-semibold">
-                  <FileText className="w-3 h-3 text-emerald-600" />
-                  <span>Đã xem sổ y bạ và cẩm nang y tế</span>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between mt-1 pt-0.5">
-                {msg.sender === "bot" && (
-                  <button
-                    onClick={() => {
-                      if (voice.text === msg.text && voice.state !== "idle") {
-                        stopAnVoice();
-                        return;
-                      }
-                      unlockAnVoice();
-                      speakVietnamese(msg.text);
-                    }}
-                    className="text-slate-400 hover:text-medical-blue transition-colors p-1.5 -m-1 flex items-center gap-1 text-2xs font-semibold"
-                    title={voice.text === msg.text && voice.state !== "idle" ? "Dừng đọc" : "Nghe lại"}
-                  >
-                    {voice.text === msg.text && voice.state !== "idle"
-                      ? <><VolumeX className="w-3.5 h-3.5" /> {voice.state === "loading" ? "An chuẩn bị đọc..." : "Dừng"}</>
-                      : <Volume2 className="w-3.5 h-3.5" />}
-                  </button>
-                )}
-                <span className={`text-2xs block ml-auto font-medium opacity-60 ${
-                  msg.sender === "user" ? "text-blue-100" : "text-slate-400"
-                }`}>
-                  {msg.time}
-                </span>
-              </div>
-            </div>
-
-            {msg.sender === "user" && (
-              <UserAvatar user={user} size="sm" className="w-7 h-7 !rounded-lg mb-1 text-2xs" />
-            )}
-          </div>
+            msg={msg}
+            user={user}
+            voiceState={voice.text === msg.text ? voice.state : "idle"}
+            onSpeak={speakVietnamese}
+          />
         ))}
 
         {loading && (

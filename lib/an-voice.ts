@@ -8,7 +8,7 @@ const FETCH_TIMEOUT_MS = 15000;
 const CACHE_SIZE = 12;
 
 export type VoiceState = "loading" | "speaking" | "idle";
-type StateListener = (state: VoiceState) => void;
+export type StateListener = (state: VoiceState) => void;
 
 /** Bỏ ký hiệu Markdown AI hay chèn (**đậm**, # tiêu đề, * gạch đầu dòng) để ô chat không hiện dấu thô. */
 export function cleanReply(text: string): string {
