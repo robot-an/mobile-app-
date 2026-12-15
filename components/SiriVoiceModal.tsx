@@ -20,6 +20,9 @@ import {
 import { db, collection, addDoc, serverTimestamp } from "@/lib/firebase";
 import { backendFetch } from "@/lib/backend";
 import { useRobotId } from "@/lib/robot-context";
+import { useRobotMode } from "@/lib/use-robot-mode";
+import { canRecord, recordWav, Recording } from "@/lib/record-wav";
+import { Heard, LISTEN_FAILED, NOT_HEARD, sendRecording } from "@/lib/listen";
 import { cleanReply, speakAsAn, stopAnVoice, unlockAnVoice } from "@/lib/an-voice";
 
 interface SiriVoiceModalProps {
@@ -31,6 +34,8 @@ interface SiriVoiceModalProps {
 export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: SiriVoiceModalProps) {
   const router = useRouter();
   const robotId = useRobotId();
+  const mode = useRobotMode(robotId);
+  const learning = mode === "speech_learning";
 
   const [transcript, setTranscript] = useState("");
   const [interimText, setInterimText] = useState("");
@@ -41,6 +46,9 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const recognitionRef = useRef<any>(null);
+  const recordingRef = useRef<Recording | null>(null);
+  const openRef = useRef(isOpen);
+  openRef.current = isOpen;
   const silenceTimerRef = useRef<any>(null);
 
   // Khởi tạo và Bật Web Speech Recognition khi mở Modal
@@ -68,8 +76,52 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
     };
   }, [isOpen]);
 
+  // Bé tập nói: gửi tiếng thật để An chấm phát âm
+  const listenToChild = async () => {
+    const recording = recordWav();
+    recordingRef.current = recording;
+    setErrorMessage(null);
+    setTranscript("");
+    setResponse(null);
+    setIsListening(true);
+    let wav: Blob | null = null;
+    let micError = false;
+    try {
+      wav = await recording.result;
+    } catch (e) {
+      micError = true;
+    }
+    if (recordingRef.current !== recording) return; // đã đóng
+    recordingRef.current = null;
+    setIsListening(false);
+    if (micError) {
+      setErrorMessage("Chưa mở được micro. Bạn cho phép trang này dùng micro rồi thử lại nhé.");
+      return;
+    }
+    let heard: Heard | null = null;
+    let failed = false;
+    if (wav) {
+      setIsProcessing(true);
+      try {
+        heard = await sendRecording(robotId, wav);
+      } catch (e) {
+        failed = true;
+      }
+      setIsProcessing(false);
+    }
+    if (!openRef.current) return;
+    if (heard) setTranscript(heard.user_text);
+    const reply = heard?.response_text ?? (failed ? LISTEN_FAILED : NOT_HEARD);
+    setResponse(reply);
+    speakText(reply);
+  };
+
   const startListening = () => {
     if (typeof window === "undefined") return;
+    if (learning && canRecord()) {
+      if (!recordingRef.current && !isProcessing) listenToChild();
+      return;
+    }
 
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
@@ -140,6 +192,9 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
   };
 
   const stopListening = () => {
+    const recording = recordingRef.current;
+    recordingRef.current = null;
+    recording?.cancel();
     if (silenceTimerRef.current) clearTimeout(silenceTimerRef.current);
     if (recognitionRef.current) {
       try {
@@ -162,6 +217,10 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
 
   // Gửi câu hỏi giọng nói tới Gemini 1.5 Pro AI
   const handleSendVoiceQuery = async (queryText?: string) => {
+    if (recordingRef.current) {
+      recordingRef.current.finish();
+      return;
+    }
     const textToSend = (queryText || transcript || interimText).trim();
     if (!textToSend || isProcessing) return;
 
@@ -175,7 +234,7 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           query: textToSend,
-          mode: "companion",
+          mode,
           robot_id: robotId
         })
       });
@@ -183,7 +242,7 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
       const data = await res.json();
       const replyText = (data.success && data.data?.response_text)
         ? data.data.response_text
-        : "Dạ, cháu Kiến An đã lắng nghe và sẵn sàng hỗ trợ Bác ạ.";
+        : learning ? LISTEN_FAILED : "Cháu chưa trả lời được, bác hỏi lại cháu sau một phút nhé.";
 
       setResponse(replyText);
       speakText(replyText);
@@ -205,7 +264,7 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
       } catch (e) {}
 
     } catch (err) {
-      setResponse("Dạ, cháu Kiến An đã ghi nhận. Bác có thể mở trang chat để trao đổi chi tiết hơn nhé!");
+      setResponse(learning ? LISTEN_FAILED : "Mạng đang yếu nên cháu chưa trả lời được, bác thử lại giúp cháu nhé.");
     } finally {
       setIsProcessing(false);
     }
@@ -301,14 +360,16 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
         <div className="w-full max-w-sm text-center px-4 space-y-2">
           {currentDisplaySpeech ? (
             <div className="p-3.5 bg-white/10 rounded-2xl border border-white/15 backdrop-blur-md">
-              <p className="text-xs text-slate-400 font-medium">Bạn vừa nói:</p>
+              <p className="text-xs text-slate-400 font-medium">{learning ? "An nghe bé nói:" : "Bạn vừa nói:"}</p>
               <p className="text-sm font-bold text-white mt-0.5 leading-snug">
                 &ldquo;{currentDisplaySpeech}&rdquo;
               </p>
             </div>
           ) : (
             <p className="text-xs text-slate-400 font-medium animate-pulse">
-              Hãy nói câu hỏi của bạn (VD: &ldquo;Cụ bị chóng mặt thì nên làm gì?&rdquo;)...
+              {learning
+                ? <>Bé nói đi, An đang nghe. Muốn nghe truyện thì bảo &ldquo;kể chuyện đi&rdquo;</>
+                : <>Hãy nói câu hỏi của bạn (VD: &ldquo;Cụ bị chóng mặt thì nên làm gì?&rdquo;)...</>}
             </p>
           )}
 
@@ -350,7 +411,7 @@ export default function SiriVoiceModal({ isOpen, onClose, initialQuery = "" }: S
           {isListening ? (
             <>
               <Send className="w-4 h-4" />
-              <span>Gửi câu hỏi ngay</span>
+              <span>{learning ? "Bé nói xong rồi" : "Gửi câu hỏi ngay"}</span>
             </>
           ) : (
             <>

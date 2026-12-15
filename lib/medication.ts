@@ -11,6 +11,25 @@ const vnDate = (iso: string) =>
 
 export const stoppedText = (iso: string) => `Ngừng từ ${vnDate(iso)}`;
 
+const looks = (med: MedicationItem) => (med.appearance || "").trim().replace(/[.!?\s]+$/, "");
+const sentence = (text: string) => {
+  const s = text.trim().replace(/[.!?;,\s]+$/, "");
+  return s ? `${s[0].toUpperCase()}${s.slice(1)}.` : "";
+};
+
+/**
+ * Câu An đọc khi tới giờ: thuốc gì, liều bao nhiêu, trông thế nào, uống ra sao, và dặn không tự uống thêm.
+ * Câu đầu phải đủ tên và liều vì robot đọc từng câu một (máy chủ chia, xem scheduler_service.py).
+ */
+export function reminderPrompt(med: MedicationItem): string {
+  return [
+    `Bác ơi, đến giờ uống ${med.name}${med.dosage ? `, liều ${med.dosage}` : ""} rồi ạ.`,
+    looks(med) ? `Thuốc này ${looks(med).replace(/^./, (c) => c.toLowerCase())}.` : "",
+    sentence(med.instructions || ""),
+    "Bác uống đúng liều, đừng tự uống thêm nhé."
+  ].filter(Boolean).join(" ");
+}
+
 /**
  * Dòng thuốc mà An đọc khi trò chuyện (medication_schedule). Phải luôn khớp danh mục thuốc, nếu không người thân
  * đã cho ngừng mà hỏi An thì An vẫn bảo phải uống.
@@ -19,7 +38,10 @@ export function medicationSummary(list: MedicationItem[]): string {
   const active = list.filter((m) => !m.stopped_at);
   const stopped = list.filter((m) => m.stopped_at);
   const lines = active.length
-    ? active.map((m) => `${cleanTimes(m).join(", ")}: ${medLabel(m)}${m.instructions ? ` (${m.instructions})` : ""}`)
+    ? active.map((m) => {
+        const notes = [looks(m) && `trông: ${looks(m)}`, m.instructions].filter(Boolean).join("; ");
+        return `${cleanTimes(m).join(", ")}: ${medLabel(m)}${notes ? ` (${notes})` : ""}`;
+      })
     : ["Hiện không có thuốc nào phải uống"];
   if (stopped.length) {
     lines.push(`Đã ngừng, KHÔNG uống nữa: ${stopped.map((m) => `${medLabel(m)} (từ ${vnDate(m.stopped_at!)})`).join(", ")}`);
@@ -71,7 +93,7 @@ export function planScheduleSync(robotId: string, meds: MedicationItem[], schedu
         title: `${med.name} (${med.dosage})`,
         schedule_type: "MEDICATION",
         time_of_day: time,
-        voice_prompt_template: `Bác ơi, đã đến giờ uống ${med.dosage} ${med.name} rồi ạ! ${med.instructions || ""}`.trim(),
+        voice_prompt_template: reminderPrompt(med),
         source: "medical_record",
         medication_id: med.id
       };

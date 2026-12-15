@@ -140,6 +140,7 @@ export interface MedicationItem {
   name: string;                   // Tên thuốc: VD "Amlodipine"
   dosage: string;                 // Liều dùng: VD "5mg"
   times: string[];                // Giờ uống trong ngày: ["08:00", "19:00"]
+  appearance?: string;            // Hình dáng, màu viên thuốc để khỏi lấy nhầm: "viên tròn, màu hồng"
   instructions: string;           // Cách uống: "Uống sau ăn 30 phút với nước ấm"
   purpose: string;                // Công dụng: "Hạ huyết áp"
   remaining_pills?: number;       // Số viên thuốc còn lại trong hộp

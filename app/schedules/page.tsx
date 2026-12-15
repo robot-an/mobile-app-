@@ -30,6 +30,7 @@ import {
 } from "@/lib/firebase";
 import { useRobotId } from "@/lib/robot-context";
 import { medicationSummary, stoppedText } from "@/lib/medication";
+import { TAKEN_NOT_SENT, useTaken } from "@/lib/taken";
 import { useGuardian } from "@/components/GuardianPin";
 import AnFace from "@/components/AnFace";
 import SegTabs, { SegItem, SlidePane } from "@/components/SegTabs";
@@ -47,7 +48,7 @@ export default function SchedulesPage() {
   const [schedules, setSchedules] = useState<CareSchedule[]>([]);
   const [loaded, setLoaded] = useState(false);
 
-  const [completedList, setCompletedList] = useState<string[]>([]);
+  const { isTaken, mark } = useTaken(robotId);
   const [filterType, setFilterType] = useState<string>("ALL");
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
 
@@ -75,10 +76,8 @@ export default function SchedulesPage() {
   // layout.tsx), không còn gắn theo vòng đời trang này nữa - để chuông vẫn kêu dù đang
   // ở trang Chat/Sổ Y Bạ chứ không chỉ khi mở đúng trang Lịch Nhắc.
 
-  const toggleComplete = (id: string) => {
-    setCompletedList(prev => 
-      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
-    );
+  const toggleComplete = async (sched: CareSchedule) => {
+    if (!(await mark(sched, !isTaken(sched.id)))) alert(TAKEN_NOT_SENT);
   };
 
   // Các cữ của cùng một loại thuốc trong sổ y bạ ngừng và uống lại cùng nhau
@@ -189,7 +188,9 @@ export default function SchedulesPage() {
       title: newTitle.trim(),
       schedule_type: newType,
       time_of_day: newTime,
-      voice_prompt_template: newPrompt.trim() || `Cháu Kiến An nhắc Bác đến giờ ${newTitle} rồi ạ!`,
+      voice_prompt_template: newPrompt.trim() || (newType === "MEDICATION"
+        ? `Bác ơi, đến giờ uống ${newTitle.trim()} rồi ạ. Bác uống đúng liều, đừng tự uống thêm nhé.`
+        : `Bác ơi, đến giờ ${newTitle.trim()} rồi ạ.`),
       is_active: true,
       days_of_week: [1, 2, 3, 4, 5, 6, 7],
       source: "manual"
@@ -227,7 +228,7 @@ export default function SchedulesPage() {
   });
 
   // Ô lọc chỉ đếm những cữ còn tồn tại, tránh tỷ lệ vượt 100%
-  const doneCount = current.filter((s) => completedList.includes(s.id)).length;
+  const doneCount = current.filter((s) => isTaken(s.id)).length;
   const adherencePercent = current.length > 0 ? Math.round((doneCount / current.length) * 100) : 0;
 
   const TYPE: Record<string, { name: string; face: number }> = {
@@ -301,7 +302,7 @@ export default function SchedulesPage() {
               <h2>{part.name}</h2>
               <ul>
                 {list.map((sched) => {
-                  const isDone = completedList.includes(sched.id);
+                  const isDone = isTaken(sched.id);
                   return (
                     <li key={sched.id} className={`${isDone ? "done" : ""} ${sched.is_active ? "" : "off"}`}>
                       <time>{sched.time_of_day}</time>
@@ -317,7 +318,7 @@ export default function SchedulesPage() {
                         {sched.source === "medical_record" ? "Từ sổ y bạ" : typeOf(sched.schedule_type).name}
                       </em>
                       <div className="act">
-                        <button type="button" className="an-check" aria-pressed={isDone} onClick={() => toggleComplete(sched.id)}>
+                        <button type="button" className="an-check" aria-pressed={isDone} onClick={() => toggleComplete(sched)}>
                           <Check className="w-4 h-4" strokeWidth={3} /> {isDone ? "Đã xong" : "Đánh dấu xong"}
                         </button>
                         <label className="relative inline-flex items-center cursor-pointer" title={sched.is_active ? "An đang nhắc cữ này" : "Đang tắt nhắc"}>
@@ -395,7 +396,7 @@ export default function SchedulesPage() {
                   type="text"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  placeholder="VD: Thuốc huyết áp Losartan 50mg"
+                  placeholder="VD: 1 viên Losartan 50mg, viên tròn màu hồng"
                   required
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium focus:border-medical-blue focus:ring-0"
                 />

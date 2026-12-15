@@ -22,7 +22,6 @@ import {
   Menu
 } from "lucide-react";
 import { 
-  RobotStatus, 
   ChatSession,
   db, 
   doc, 
@@ -43,6 +42,9 @@ import {
 } from "@/lib/firebase";
 import { backendFetch } from "@/lib/backend";
 import { useRobotId } from "@/lib/robot-context";
+import { useRobotMode } from "@/lib/use-robot-mode";
+import { canRecord, recordWav, Recording } from "@/lib/record-wav";
+import { Heard, LISTEN_FAILED, NOT_HEARD, sendRecording } from "@/lib/listen";
 import { cleanReply, speakAsAn, stopAnVoice, unlockAnVoice, VoiceState } from "@/lib/an-voice";
 import UserAvatar from "@/components/UserAvatar";
 import AnFace from "@/components/AnFace";
@@ -70,8 +72,8 @@ function greetingMessage(mode: "companion" | "speech_learning"): Message {
     id: "init_1",
     sender: "bot",
     text: mode === "companion"
-      ? "Dạ, cháu Kiến An chào Bác ạ! Bác có điều gì cần cháu An hỗ trợ sức khỏe hay nhắc lịch uống thuốc không ạ?"
-      : "Chào bé yêu! Hôm nay cùng Chú Kiến An học thêm nhiều từ mới thật vui nhé!",
+      ? "Cháu chào bác ạ! Bác muốn hỏi gì cháu?"
+      : "An chào bé! Bé bấm micro rồi nói với An nhé. Thích nghe truyện thì bảo: kể chuyện đi!",
     time: "Vừa xong"
   };
 }
@@ -79,7 +81,7 @@ function greetingMessage(mode: "companion" | "speech_learning"): Message {
 export default function MobileChatPage() {
   const robotId = useRobotId();
   const [user, setUser] = useState<FirebaseUser | null>(null);
-  const [mode, setMode] = useState<"companion" | "speech_learning">("companion");
+  const mode = useRobotMode(robotId);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -89,6 +91,7 @@ export default function MobileChatPage() {
   const [voice, setVoice] = useState<{ text: string; state: VoiceState }>({ text: "", state: "idle" });
   const chatSpeakingRef = useRef(false);
   const recognitionRef = useRef<any>(null);
+  const recordingRef = useRef<Recording | null>(null);
 
   // Quản lý Fullscreen Sidebar
   const [showSidebar, setShowSidebar] = useState(false);
@@ -114,20 +117,6 @@ export default function MobileChatPage() {
     const unsubAuth = onAuthStateChanged(auth, (u) => setUser(u));
     return () => unsubAuth();
   }, []);
-
-  useEffect(() => {
-    try {
-      const unsub = onSnapshot(doc(db, "status", robotId), (snap) => {
-        if (snap.exists()) {
-          const data = snap.data() as RobotStatus;
-          if (data.mode) {
-            setMode(data.mode);
-          }
-        }
-      });
-      return () => unsub();
-    } catch (e) {}
-  }, [robotId]);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -156,7 +145,60 @@ export default function MobileChatPage() {
   }, [currentSessionId, mode, autoSpeak]);
 
   // Rời trang chat thì An thôi đọc câu trả lời (không tắt lời nhắc thuốc đang đọc)
-  useEffect(() => () => { if (chatSpeakingRef.current) stopAnVoice(); }, []);
+  useEffect(() => () => {
+    if (chatSpeakingRef.current) stopAnVoice();
+    cancelRecording();
+  }, []);
+
+  const cancelRecording = () => {
+    const recording = recordingRef.current;
+    recordingRef.current = null;
+    recording?.cancel();
+  };
+
+  // Lời nhắn của An chỉ hiện trên máy, không lưu vào đoạn chat
+  const sayLocally = (text: string) => {
+    setMessages((prev) => [...prev, { id: "local_" + Date.now(), session_id: currentSessionId, sender: "bot", text, time: "Vừa xong" }]);
+    if (autoSpeak) speakVietnamese(text);
+  };
+
+  // Bé tập nói: gửi tiếng thật để An chấm phát âm
+  const listenToChild = async () => {
+    const recording = recordWav();
+    recordingRef.current = recording;
+    setIsListening(true);
+    let wav: Blob | null = null;
+    let micError = false;
+    try {
+      wav = await recording.result;
+    } catch (e) {
+      micError = true;
+    }
+    if (recordingRef.current !== recording) return; // đã hủy hoặc rời trang
+    recordingRef.current = null;
+    setIsListening(false);
+    if (micError) {
+      alert("Chưa mở được micro. Bạn cho phép trang này dùng micro rồi thử lại nhé.");
+      return;
+    }
+    if (!wav) {
+      sayLocally(NOT_HEARD);
+      return;
+    }
+    setLoading(true);
+    let heard: Heard | null;
+    try {
+      heard = await sendRecording(robotId, wav);
+    } catch (e) {
+      console.error("Lỗi gửi tiếng bé đọc:", e);
+      setLoading(false);
+      sayLocally(LISTEN_FAILED);
+      return;
+    }
+    setLoading(false);
+    if (heard) await handleSend(heard.user_text, heard);
+    else sayLocally(NOT_HEARD);
+  };
 
   const speakVietnamese = (text: string) => {
     speakAsAn(text, robotId, (state) => {
@@ -168,6 +210,14 @@ export default function MobileChatPage() {
   const toggleVoiceInput = () => {
     unlockAnVoice();
     stopAnVoice(); // không để mic nghe lại chính giọng An
+    if (recordingRef.current) {
+      recordingRef.current.finish();
+      return;
+    }
+    if (mode === "speech_learning" && canRecord()) {
+      if (!loading) listenToChild();
+      return;
+    }
     if (!recognitionRef.current) {
       alert("Trình duyệt chưa hỗ trợ Web Speech API. Bạn có thể gõ tin nhắn!");
       return;
@@ -331,7 +381,8 @@ export default function MobileChatPage() {
     } catch (err) {}
   };
 
-  const handleSend = async (textToSend?: string) => {
+  // `answer`: câu trả lời đã có sẵn (bé đọc bằng giọng nói), khỏi hỏi máy chủ lần nữa
+  const handleSend = async (textToSend?: string, answer?: Heard) => {
     const queryText = (textToSend || input).trim();
     if (!queryText || loading) return;
 
@@ -387,7 +438,7 @@ export default function MobileChatPage() {
         }, { merge: true });
       } catch (e) {}
 
-      const res = await backendFetch(`/api/chat`, {
+      const data = answer ? { success: true, data: answer } : await (await backendFetch(`/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -395,12 +446,11 @@ export default function MobileChatPage() {
           mode: mode,
           robot_id: robotId
         })
-      });
-      const data = await res.json();
+      })).json();
 
       const replyText = (data.success && data.data?.response_text)
         ? data.data.response_text
-        : "Dạ, cháu Kiến An đã lắng nghe và ghi nhận thông tin của Bác.";
+        : mode === "companion" ? "Cháu chưa trả lời được, bác hỏi lại cháu sau một phút nhé." : LISTEN_FAILED;
       const isEmergency = data.data?.is_emergency || false;
       const ragSources = data.data?.rag_sources_used || [];
 
@@ -567,10 +617,13 @@ export default function MobileChatPage() {
           <div className="p-2.5 bg-red-50 border border-red-200 rounded-xl flex items-center justify-between text-xs text-red-700 font-bold animate-pulse">
             <div className="flex items-center space-x-2">
               <Radio className="w-4 h-4 text-red-600 animate-spin" />
-              <span>Đang nghe... Hãy nói đi!</span>
+              <span>{mode === "companion" ? "Đang nghe... Hãy nói đi!" : "An đang nghe, bé đọc to lên nào!"}</span>
             </div>
             <button
-              onClick={() => setIsListening(false)}
+              onClick={() => {
+                cancelRecording();
+                setIsListening(false);
+              }}
               className="text-slate-500 hover:text-red-700 p-1"
             >
               <X className="w-4 h-4" />

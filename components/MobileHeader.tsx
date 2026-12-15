@@ -9,6 +9,7 @@ import AnFace from "@/components/AnFace";
 import { useHeaderActionContext } from "@/lib/header-action-context";
 import { useRobotId } from "@/lib/robot-context";
 import { useRobotStatus } from "@/lib/use-robot-status";
+import { useRobotMode } from "@/lib/use-robot-mode";
 import { getVietnamNow } from "@/lib/time";
 
 // Mỗi trang một màu, giống các thẻ trên landing; số face là nét mặt của An ở trang đó
@@ -37,7 +38,7 @@ export default function MobileHeader() {
 
   const isOnline = connection === "connected";
   const isCritical = robotStatus?.fall_detected || robotStatus?.sos_alert;
-  const currentMode = robotStatus?.mode ?? "companion";
+  const currentMode = useRobotMode(robotId);
 
   const page = PAGES[pathname] ?? PAGES["/"];
   const hour = parseInt(getVietnamNow().hhmm, 10);

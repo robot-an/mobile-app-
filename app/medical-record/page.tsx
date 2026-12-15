@@ -632,6 +632,19 @@ export default function MobileMedicalRecordPage() {
                   </div>
 
                   <div>
+                    <label htmlFor={`med-look-${med.id}`} className="block text-2xs font-bold text-slate-500 mb-0.5">Hình dáng, màu thuốc (An tả lại để khỏi lấy nhầm)</label>
+                    <input
+                      id={`med-look-${med.id}`}
+                      type="text"
+                      maxLength={60}
+                      value={med.appearance || ""}
+                      onChange={(e) => handleMedChange(index, "appearance", e.target.value)}
+                      placeholder="Viên tròn, màu hồng"
+                      className="w-full px-2 py-1 rounded-lg border border-slate-300 text-xs font-medium text-slate-800 bg-white"
+                    />
+                  </div>
+
+                  <div>
                     <label className="block text-2xs font-bold text-slate-500 mb-0.5">Cách dùng & Lưu ý</label>
                     <input
                       type="text"

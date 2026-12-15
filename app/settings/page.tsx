@@ -48,7 +48,7 @@ const MODES = [
 ] as const;
 
 const PERSONAS = [
-  { id: "playful", face: 12, title: "Lém lỉnh", note: "Mỏ hỗn, trêu rồi mới nhắc", color: "#FFB48F" },
+  { id: "playful", face: 12, title: "Lém lỉnh", note: "Hay đùa, chuyện sức khỏe thì nghiêm túc", color: "#FFB48F" },
   { id: "gentle", face: 10, title: "Ngoan hiền", note: "Lễ phép, nói nhẹ nhàng", color: "#A9DDB8" }
 ] as const;
 

@@ -219,3 +219,10 @@ label:active>.peer:checked+.an-toggle::after{left:22px}
 
 @container (max-width:359px){.an-top p{display:none}.an-seg.icons button{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.an-app *{animation:none!important;transition:none!important}}
+
+/* Nhắc thuốc chưa xác nhận (components/ReminderAlarm.tsx) */
+.an-taken{position:absolute;z-index:45;left:12px;right:12px;bottom:calc(var(--navh) + 30px + env(safe-area-inset-bottom));display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;padding:16px;border-radius:24px;background:#fff;color:#0a2342;box-shadow:0 22px 44px -16px #0a2342cc,0 0 0 3px #f2672b inset;animation:an-up .5s var(--out)}
+.an-taken b{display:block;font:800 18px/1.25 var(--an-head),sans-serif;letter-spacing:-.03em}
+.an-taken p{margin-top:4px;font-size:15px;line-height:1.45;color:#3a516b}
+.an-taken .row{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.an-taken .later{min-height:50px;border-radius:18px;background:#e6f0fa;font-weight:700;font-size:16px}

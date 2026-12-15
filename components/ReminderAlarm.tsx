@@ -1,12 +1,26 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Check } from "lucide-react";
 import { CareSchedule, db, collection, onSnapshot, query, where } from "@/lib/firebase";
 import { getVietnamNow } from "@/lib/time";
 import { useRobotId } from "@/lib/robot-context";
 import { useRobotStatus } from "@/lib/use-robot-status";
 import { viaLte } from "@/lib/robot-status";
 import { speakAsAn } from "@/lib/an-voice";
+import { TAKEN_NOT_SENT, useTaken } from "@/lib/taken";
+import AnFace from "@/components/AnFace";
+
+// Thuốc chưa xác nhận thì nhắc lại, cùng nhịp với robot (software/backend/services/reminder_followup.py)
+const REPEAT_MS = 10 * 60_000;
+const GIVE_UP_MS = 2 * 60 * 60_000;
+
+interface Dose {
+  sched: CareSchedule;
+  since: number;
+  rungAt: number;
+  hidden: boolean; // bấm "Để sau": ẩn tới lần nhắc kế tiếp
+}
 
 // Chuong bao thuc that (khong can file audio) - tong hop bang Web Audio API,
 // kieu chuong cua 2 not "ding-dong" de nguoi dung phan biet duoc voi tieng thong bao thuong.
@@ -57,6 +71,18 @@ export default function ReminderAlarm() {
   robotSpeaksRef.current = connection === "connected" && !viaLte(status);
   const schedulesRef = useRef<CareSchedule[]>([]);
   const firedThisMinuteRef = useRef<Set<string>>(new Set());
+  const { isTaken, mark } = useTaken(robotId);
+  const isTakenRef = useRef(isTaken);
+  isTakenRef.current = isTaken;
+  const [doses, setDoses] = useState<Dose[]>([]);
+  const dosesRef = useRef<Dose[]>([]);
+  const updateDoses = (next: Dose[]) => {
+    dosesRef.current = next;
+    setDoses(next);
+  };
+
+  // Đổi robot thì bỏ các cữ đang chờ của robot cũ
+  useEffect(() => updateDoses([]), [robotId]);
 
   useEffect(() => {
     try {
@@ -80,6 +106,10 @@ export default function ReminderAlarm() {
     const checkAlarms = () => {
       const { hhmm, weekday } = getVietnamNow();
       const toSpeak: string[] = [];
+      const now = Date.now();
+      const say = (text?: string) => {
+        if (text?.trim()) toSpeak.push(text.trim().replace(/([^.!?…])$/, "$1."));
+      };
 
       schedulesRef.current.forEach((sched) => {
         if (!sched.is_active) return;
@@ -90,6 +120,10 @@ export default function ReminderAlarm() {
         if (firedThisMinuteRef.current.has(fireKey)) return;
         firedThisMinuteRef.current.add(fireKey);
         const robotSpeaks = robotSpeaksRef.current;
+        if (sched.schedule_type === "MEDICATION") {
+          if (isTakenRef.current(sched.id)) return; // đã uống sớm
+          updateDoses([...dosesRef.current.filter((d) => d.sched.id !== sched.id), { sched, since: now, rungAt: now, hidden: false }]);
+        }
 
         // 1. Thông báo trực quan trên điện thoại (luôn có)
         if ("Notification" in window && Notification.permission === "granted") {
@@ -106,8 +140,21 @@ export default function ReminderAlarm() {
         playBellChime();
 
         // 3. Đọc to nội dung nhắc (gộp các lịch cùng giờ ở dưới)
-        if (sched.voice_prompt_template?.trim()) toSpeak.push(sched.voice_prompt_template.trim().replace(/([^.!?…])$/, "$1."));
+        say(sched.voice_prompt_template);
       });
+
+      // Cữ thuốc chưa xác nhận: nhắc lại. Đã uống, đã tắt cữ hoặc quá 2 tiếng thì thôi.
+      const waiting = dosesRef.current.filter((d) =>
+        !isTakenRef.current(d.sched.id) && now - d.since < GIVE_UP_MS &&
+        schedulesRef.current.some((s) => s.id === d.sched.id && s.is_active));
+      const due = waiting.filter((d) => now - d.rungAt >= REPEAT_MS);
+      if (due.length && !robotSpeaksRef.current) {
+        playBellChime();
+        due.forEach((d) => say(d.sched.voice_prompt_template));
+      }
+      if (due.length || waiting.length !== dosesRef.current.length) {
+        updateDoses(waiting.map((d) => (due.includes(d) ? { ...d, rungAt: now, hidden: false } : d)));
+      }
 
       // Đọc một lượt: gọi riêng từng lịch thì câu sau cắt ngang câu trước, mất lời nhắc thuốc.
       // Giọng robot; không tải được thì dùng ngay giọng của máy (xem lib/an-voice.ts).
@@ -123,5 +170,28 @@ export default function ReminderAlarm() {
     return () => clearInterval(interval);
   }, []);
 
-  return null;
+  const dose = doses.find((d) => !d.hidden && !isTaken(d.sched.id));
+  if (!dose) return null;
+
+  const confirmTaken = async () => {
+    if (!(await mark(dose.sched, true))) alert(TAKEN_NOT_SENT);
+  };
+
+  return (
+    <section className="an-taken" role="alert" aria-label="Nhắc uống thuốc">
+      <AnFace n={5} className="w-14" />
+      <div>
+        <b>Đã uống thuốc {dose.sched.time_of_day} chưa?</b>
+        <p>{dose.sched.voice_prompt_template || dose.sched.title}</p>
+      </div>
+      <div className="row">
+        <button type="button" className="later" onClick={() => updateDoses(doses.map((d) => (d === dose ? { ...d, hidden: true } : d)))}>
+          Để sau
+        </button>
+        <button type="button" className="an-btn" onClick={confirmTaken}>
+          <Check className="w-5 h-5" strokeWidth={3} /> Đã uống
+        </button>
+      </div>
+    </section>
+  );
 }
