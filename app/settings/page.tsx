@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/components/Dialog";
 import React, { useState, useEffect, useRef } from "react";
 import { 
   Settings, 
@@ -267,7 +268,7 @@ export default function MobileSettingsPage() {
 
   const handleResetWifi = async () => {
     if (wifiResetting) return;
-    if (!confirm("Robot sẽ xóa WiFi đã lưu và khởi động lại vào chế độ cấu hình AP. Tiếp tục?")) return;
+    if (!(await ask({ title: "Cho robot quên WiFi đang lưu?", message: "Robot sẽ khởi động lại và vào chế độ cấu hình để bạn nhập WiFi mới.", confirm: "Đặt lại WiFi", danger: true }))) return;
     setWifiResetting(true);
     setWifiFeedback(null);
     try {

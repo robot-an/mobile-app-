@@ -1,5 +1,6 @@
 "use client";
 
+import { ask, notify } from "@/components/Dialog";
 import React, { memo, useCallback, useState, useEffect, useRef } from "react";
 import {
   Send,
@@ -110,7 +111,7 @@ const Bubble = memo(function Bubble({ msg, user, voiceState, onSpeak }: {
           </div>
         )}
 
-        <p className="whitespace-pre-line">{msg.sender === "bot" ? cleanReply(msg.text) : msg.text}</p>
+        <p className="an-sel whitespace-pre-line">{msg.sender === "bot" ? cleanReply(msg.text) : msg.text}</p>
 
         {msg.rag_sources && msg.rag_sources.length > 0 && (
           <div className="mt-1.5 pt-1 border-t border-slate-100 flex items-center gap-1 text-2xs text-emerald-700 font-semibold">
@@ -260,7 +261,7 @@ export default function MobileChatPage() {
     recordingRef.current = null;
     setIsListening(false);
     if (micError) {
-      alert("Chưa mở được micro. Bạn cho phép trang này dùng micro rồi thử lại nhé.");
+      notify("Chưa mở được micro", "Bạn cho phép trang này dùng micro rồi thử lại nhé.");
       return;
     }
     if (!wav) {
@@ -301,7 +302,7 @@ export default function MobileChatPage() {
       return;
     }
     if (!recognitionRef.current) {
-      alert("Trình duyệt chưa hỗ trợ Web Speech API. Bạn có thể gõ tin nhắn!");
+      notify("Máy này chưa nghe được giọng nói", "Bạn có thể gõ tin nhắn cho An.");
       return;
     }
     if (isListening) {
@@ -407,7 +408,7 @@ export default function MobileChatPage() {
   };
 
   const handleClearCurrentChat = async () => {
-    if (!confirm("Bạn có chắc chắn muốn xóa toàn bộ tin nhắn trong đoạn chat này?")) return;
+    if (!(await ask({ title: "Xóa hết tin nhắn trong đoạn chat này?", confirm: "Xóa tin nhắn", danger: true }))) return;
 
     if (currentSessionId) {
       try {
@@ -443,7 +444,7 @@ export default function MobileChatPage() {
 
   const handleDeleteSession = async (sessionId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!confirm("Bạn có chắc muốn xóa lịch sử đoạn chat này?")) return;
+    if (!(await ask({ title: "Xóa lịch sử đoạn chat này?", confirm: "Xóa đoạn chat", danger: true }))) return;
 
     try {
       await deleteDoc(doc(db, "chat_sessions", sessionId));

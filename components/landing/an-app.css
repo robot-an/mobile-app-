@@ -16,6 +16,13 @@
 .an-app ::-webkit-scrollbar{display:none}
 .an-app :is(.an-page,.an-home,.an-sky,.overflow-y-auto){overscroll-behavior-y:contain}
 .an-top,.an-nav{touch-action:none}
+/* Cảm giác chạm như app: nhấn giữ không bôi đen chữ của giao diện (chỉ ô nhập và tin nhắn mới chép được),
+   chạm đúp không phóng to, kéo ảnh không lôi ra bóng ảnh, đè ngón tay lên nút thì nút mờ đi ngay */
+.an-app{-webkit-user-select:none;user-select:none}
+.an-app :is(input,textarea,.an-sel){-webkit-user-select:text;user-select:text}
+.an-app img{-webkit-user-drag:none}
+.an-app :is(button,a,label,summary){touch-action:manipulation}
+.an-app :is(button:not(:disabled),a[href],summary):active{opacity:.72}
 .an-app>main{min-height:0}
 .an-face{position:relative;display:block;flex:none;aspect-ratio:4/3;border-radius:14px;background:#000;overflow:hidden}
 .an-face i{position:absolute;inset:-31%;background:url(/an/faces.webp) 0 0/600% 400%}
@@ -95,7 +102,7 @@
 .an-seg.icons [aria-selected=true] svg{transform:translateY(-1px) scale(1.12);color:#ffc83a}
 
 .an-pick{display:flex;flex-direction:column;justify-content:flex-start;width:100%;padding:12px;border-radius:20px;background:#f2f8fe;text-align:left;box-shadow:0 0 0 2px #cfe1f2 inset;transition:transform .4s var(--spring),background .25s,box-shadow .25s}
-.an-pick:hover{transform:translateY(-3px)}.an-pick:active{transform:scale(.97)}
+@media(hover:hover){.an-pick:hover{transform:translateY(-3px)}}.an-pick:active{transform:scale(.97)}
 .an-pick .an-face{width:100%;aspect-ratio:2/1}
 .an-pick .an-face i{inset:-38% -2%}
 .an-pick b{display:block;margin-top:10px;font-size:16px;line-height:1.3}
@@ -236,3 +243,14 @@ label:active>.peer:checked+.an-toggle::after{left:22px}
 .an-taken p{margin-top:4px;font-size:15px;line-height:1.45;color:#3a516b}
 .an-taken .row{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
 .an-taken .later{min-height:50px;border-radius:18px;background:#e6f0fa;font-weight:700;font-size:16px}
+
+/* Hộp hỏi và báo trong app (components/Dialog.tsx) */
+.an-ask{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:#0a234299;animation:an-fade .2s;touch-action:none}
+.an-ask>div{width:100%;max-height:100%;overflow-y:auto;padding:22px 16px 14px;border-radius:28px;background:#fff;color:#0a2342;animation:an-sheet .34s cubic-bezier(.23,1,.32,1)}
+.an-ask h2{font:800 19px/1.3 var(--an-head),sans-serif;letter-spacing:-.03em;text-align:center;text-wrap:balance}
+.an-ask p{margin-top:8px;font-size:15px;line-height:1.5;color:#3a516b;text-align:center;text-wrap:pretty;overflow-wrap:anywhere}
+.an-ask button{display:block;width:100%;min-height:52px;border-radius:18px;font-weight:700;font-size:16px}
+.an-ask .go{margin-top:18px;background:#0a2342;color:#fff}
+.an-ask .go.danger{background:#c8102e}
+.an-ask .no{margin-top:8px;background:#e6f0fa;color:#0a2342}
+@keyframes an-sheet{from{transform:translateY(100%)}}

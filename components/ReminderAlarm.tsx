@@ -1,5 +1,6 @@
 "use client";
 
+import { notify } from "@/components/Dialog";
 import { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { CareSchedule, db, collection, onSnapshot, query, where } from "@/lib/firebase";
@@ -175,7 +176,7 @@ export default function ReminderAlarm() {
   if (!dose) return null;
 
   const confirmTaken = async () => {
-    if (!(await mark(dose.sched, true))) alert(TAKEN_NOT_SENT);
+    if (!(await mark(dose.sched, true))) notify("Chưa báo được cho robot", TAKEN_NOT_SENT);
   };
 
   return (

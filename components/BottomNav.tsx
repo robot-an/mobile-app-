@@ -175,6 +175,12 @@ export default function BottomNav() {
     },
   ];
 
+  // Bấm lại mục đang mở thì cuộn về đầu trang, như app điện thoại
+  const toTop = (e: React.MouseEvent) => {
+    e.preventDefault();
+    document.querySelectorAll(".an-app main :is(.an-home, .an-page, .overflow-y-auto)").forEach((el) => el.scrollTo({ top: 0, behavior: "smooth" }));
+  };
+
   // Bấm là bóng chạy ngay, không đợi trang mới tải xong
   const [target, setTarget] = useState(pathname);
   useEffect(() => setTarget(pathname), [pathname]);
@@ -212,7 +218,7 @@ export default function BottomNav() {
                     <span>{item.label}</span>
                   </button>
                 ) : (
-                  <Link href={item.href} replace={swap} onClick={() => setTarget(item.href)} aria-current={isActive ? "page" : undefined} className={`an-it ${isActive ? "on" : ""}`}>
+                  <Link href={item.href} replace={swap} onClick={(e) => (item.href === pathname ? toTop(e) : setTarget(item.href))} aria-current={isActive ? "page" : undefined} className={`an-it ${isActive ? "on" : ""}`}>
                     <span className="ic">
                       <Icon className="w-[22px] h-[22px]" strokeWidth={2.2} />
                       {item.showConnection && <em className={CONNECTION_DOT[connection]} />}

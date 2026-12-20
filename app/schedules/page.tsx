@@ -1,5 +1,6 @@
 "use client";
 
+import { ask, notify } from "@/components/Dialog";
 import React, { useState, useEffect } from "react";
 import {
   BookText,
@@ -79,7 +80,7 @@ export default function SchedulesPage() {
   // ở trang Chat/Sổ Y Bạ chứ không chỉ khi mở đúng trang Lịch Nhắc.
 
   const toggleComplete = async (sched: CareSchedule) => {
-    if (!(await mark(sched, !isTaken(sched.id)))) alert(TAKEN_NOT_SENT);
+    if (!(await mark(sched, !isTaken(sched.id)))) notify("Chưa báo được cho robot", TAKEN_NOT_SENT);
   };
 
   // Các cữ của cùng một loại thuốc trong sổ y bạ ngừng và uống lại cùng nhau
@@ -105,7 +106,7 @@ export default function SchedulesPage() {
     try {
       await updateDoc(doc(db, "care_schedules", sched.id), { is_active: !sched.is_active });
     } catch (e) {
-      alert(saveError(e));
+      notify("Lưu không thành công", saveError(e));
     }
   };
 
@@ -143,7 +144,7 @@ export default function SchedulesPage() {
       await setStopped(sched, true);
     } catch (e) {
       console.error("Lỗi ngừng thuốc:", e);
-      alert(saveError(e));
+      notify("Lưu không thành công", saveError(e));
     }
   };
 
@@ -159,7 +160,7 @@ export default function SchedulesPage() {
       await setStopped(sched, false);
     } catch (e) {
       console.error("Lỗi nhắc lại thuốc:", e);
-      alert(saveError(e));
+      notify("Lưu không thành công", saveError(e));
     }
   };
 
@@ -171,12 +172,12 @@ export default function SchedulesPage() {
           mustAgree: "Tôi chắc chắn thuốc này không cần uống nữa.",
           confirmLabel: "Xóa cữ thuốc"
         })
-      : confirm("Bạn có chắc muốn xóa lịch nhắc này?");
+      : await ask({ title: "Xóa lịch nhắc này?", message: sched.title, confirm: "Xóa lịch nhắc", danger: true });
     if (!ok) return;
     try {
       await deleteDoc(doc(db, "care_schedules", sched.id));
     } catch (e) {
-      alert(saveError(e));
+      notify("Lưu không thành công", saveError(e));
     }
   };
 
@@ -208,7 +209,8 @@ export default function SchedulesPage() {
       // da luu thanh cong - trong khi thuc te chua ghi duoc len Firestore nen bao thuc
       // (ca dien thoai lan ESP32, deu doc tu Firestore that) se khong bao gio kich hoat.
       console.error("Lỗi lưu cữ nhắc:", err);
-      alert(
+      notify(
+        "Chưa lưu được cữ nhắc",
         err?.code === "permission-denied"
           ? "Không có quyền ghi Firestore (permission-denied) - cữ nhắc CHƯA được lưu."
           : `Lưu cữ nhắc thất bại: ${err?.message || "Lỗi không xác định"}`

@@ -1,5 +1,6 @@
 "use client";
 
+import DialogHost from "@/components/Dialog";
 import React from "react";
 import { usePathname } from "next/navigation";
 import MobileHeader from "@/components/MobileHeader";
@@ -61,6 +62,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Đăng ký nhận thông báo đẩy FCM (SOS & té ngã) trên Android/iOS native */}
           <PushNotificationManager />
+
+          <DialogHost />
         </AuthGate>
       </div>
     </div>

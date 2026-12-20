@@ -1,6 +1,8 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  // Màn cảm ứng không có rê chuột: chạm xong thì màu hover không được dính lại trên nút
+  future: { hoverOnlyWhenSupported: true },
   content: [
     "./pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -78,6 +80,13 @@ const config: Config = {
       },
       animation: {
         'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        fadeIn: 'fadeIn .2s ease-out',
+        slideUp: 'slideUp .34s cubic-bezier(.23, 1, .32, 1)',
+      },
+      // Hai tên này được dùng ở các tấm trượt từ trước nhưng chưa khai báo, nên tấm cứ hiện phụt ra
+      keyframes: {
+        fadeIn: { from: { opacity: '0' } },
+        slideUp: { from: { transform: 'translateY(100%)' } },
       }
     },
   },
