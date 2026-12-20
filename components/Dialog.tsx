@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
+import Sheet from "@/components/Sheet";
 import { useStatusShade } from "@/lib/status-bar";
 
 /**
- * Hộp hỏi và báo ngay trong app, trượt lên từ đáy. Thay cho alert()/confirm() của trình duyệt: hai hộp đó hiện
- * tên miền trên đầu nên người dùng nhận ra ngay đây là trang web. Gọi ask()/notify() ở bất cứ đâu;
+ * Hộp hỏi và báo ngay trong app. Thay cho alert()/confirm() của trình duyệt: hai hộp đó hiện tên miền trên đầu
+ * nên người dùng nhận ra ngay đây là trang web. Gọi ask()/notify() ở bất cứ đâu;
  * <DialogHost /> đặt một lần trong khung app.
  */
 interface Request {
+  id: number;
   title: string;
   message?: string;
   confirm: string;
@@ -18,10 +20,11 @@ interface Request {
 }
 
 let open: ((r: Request) => void) | null = null;
+let count = 0;
 
-function show(r: Omit<Request, "done">): Promise<boolean> {
+function show(r: Omit<Request, "id" | "done">): Promise<boolean> {
   return new Promise((done) => {
-    if (open) return open({ ...r, done });
+    if (open) return open({ ...r, id: ++count, done });
     // Trang nằm ngoài khung app thì vẫn phải hỏi được
     const text = [r.title, r.message].filter(Boolean).join("\n\n");
     if (r.cancel) done(window.confirm(text));
@@ -42,7 +45,6 @@ export function notify(title: string, message?: string): Promise<boolean> {
 
 export default function DialogHost() {
   const [queue, setQueue] = useState<Request[]>([]);
-  const safe = useRef<HTMLButtonElement>(null);
   const current = queue[0];
 
   useEffect(() => {
@@ -58,29 +60,24 @@ export default function DialogHost() {
   };
 
   useStatusShade(!!current, "#0a2342", 0.6);
-  // Con trỏ bàn phím đặt ở nút an toàn: bấm Enter nhầm không xóa mất gì
-  useEffect(() => safe.current?.focus({ preventScroll: true }), [current]);
 
   if (!current) return null;
 
   return (
-    <div
-      className="an-ask"
-      onClick={(e) => e.target === e.currentTarget && close(false)}
-      onKeyDown={(e) => e.key === "Escape" && close(false)}
-    >
-      <div role="alertdialog" aria-modal="true" aria-labelledby="an-ask-title">
+    <Sheet key={current.id} className="an-ask" labelledBy="an-ask-title" lightDismiss onDismiss={() => close(false)}>
+      <div>
         <h2 id="an-ask-title">{current.title}</h2>
         {current.message && <p>{current.message}</p>}
-        <button type="button" ref={current.cancel ? undefined : safe} className={`go ${current.danger ? "danger" : ""}`} onClick={() => close(true)}>
+        {/* Con trỏ bàn phím đặt ở nút an toàn: bấm Enter nhầm không xóa mất gì */}
+        <button type="button" data-autofocus={current.cancel ? undefined : true} className={`go ${current.danger ? "danger" : ""}`} onClick={() => close(true)}>
           {current.confirm}
         </button>
         {current.cancel && (
-          <button type="button" ref={safe} className="no" onClick={() => close(false)}>
+          <button type="button" data-autofocus className="no" onClick={() => close(false)}>
             {current.cancel}
           </button>
         )}
       </div>
-    </div>
+    </Sheet>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import Sheet from "@/components/Sheet";
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, KeyRound, Loader2, X } from "lucide-react";
 import { confirmGuardianAccount, db, doc, onSnapshot, prepareGoogleSignIn, runTransaction } from "@/lib/firebase";
@@ -144,6 +145,7 @@ function PinInput({ label, value, onChange, autoFocus }: { label: string; value:
         inputMode="numeric"
         autoComplete="off"
         autoFocus={autoFocus}
+        data-autofocus={autoFocus || undefined}
         maxLength={PIN_LENGTH}
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
@@ -176,7 +178,7 @@ function GuardianDialog({ robotId, pin, startView, request, onSavePin, onDone }:
   onSavePin: (next: string, previousHash: string | null) => Promise<void>;
   onDone: (ok: boolean) => void;
 }) {
-  useStatusShade(true);
+  useStatusShade(true, "#0a2342", 0.6);
   const [view, setView] = useState<View>(startView);
   const [entered, setEntered] = useState("");
   const [next, setNext] = useState("");
@@ -303,14 +305,8 @@ function GuardianDialog({ robotId, pin, startView, request, onSavePin, onDone }:
     : "Đăng nhập lại bằng Google";
 
   return (
-    <div className="fixed inset-0 z-[60] bg-black/60 flex items-end sm:items-center justify-center p-4 animate-fadeIn">
-      <form
-        onSubmit={submit}
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className="w-full max-w-md max-h-full overflow-y-auto bg-white rounded-3xl p-5 shadow-elevated space-y-4 animate-slideUp"
-      >
+    <Sheet label={title} onDismiss={() => onDone(false)}>
+      <form onSubmit={submit} className="bg-white rounded-3xl p-5 shadow-elevated space-y-4">
         <div className="flex items-start justify-between gap-3">
           <h3 className="an-h">{title}</h3>
           <button type="button" onClick={() => onDone(false)} aria-label="Đóng" className="grid place-items-center w-11 h-11 -mt-2 -mr-2 rounded-xl text-slate-500 hover:bg-slate-100 flex-shrink-0">
@@ -376,6 +372,6 @@ function GuardianDialog({ robotId, pin, startView, request, onSavePin, onDone }:
           </button>
         )}
       </form>
-    </div>
+    </Sheet>
   );
 }

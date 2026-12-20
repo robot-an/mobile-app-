@@ -244,13 +244,20 @@ label:active>.peer:checked+.an-toggle::after{left:22px}
 .an-taken .row{grid-column:1/-1;display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
 .an-taken .later{min-height:50px;border-radius:18px;background:#e6f0fa;font-weight:700;font-size:16px}
 
-/* Hộp hỏi và báo trong app (components/Dialog.tsx) */
-.an-ask{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-end;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:#0a234299;animation:an-fade .2s;touch-action:none}
-.an-ask>div{width:100%;max-height:100%;overflow-y:auto;padding:22px 16px 14px;border-radius:28px;background:#fff;color:#0a2342;animation:an-sheet .34s cubic-bezier(.23,1,.32,1)}
+/* Tấm trượt (components/Sheet.tsx). <dialog> nằm ở lớp trên cùng của trình duyệt nên không theo khung điện thoại:
+   phải tự đặt đúng cỡ khung. margin để !important vì trang cha hay cộng lề cho mọi phần tử con. */
+dialog.an-sheet{position:fixed;inset:0;margin:auto!important;width:100%;height:100%;max-width:none;max-height:none;border:0;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:transparent;color:inherit;overflow:hidden;overscroll-behavior:contain;outline:none}
+dialog.an-sheet[open]{display:flex;flex-direction:column;justify-content:flex-end;align-items:center}
+dialog.an-sheet::backdrop{background:#0a234299;overflow:hidden;overscroll-behavior:contain;animation:an-fade .2s}
+dialog.an-sheet>*{width:100%;max-width:28rem;max-height:100%;overflow-y:auto;overscroll-behavior:contain;animation:an-sheet .34s cubic-bezier(.23,1,.32,1)}
+@media(min-width:600px){dialog.an-sheet{width:clamp(360px,(100dvh - 32px)*.53,430px);height:min(100dvh - 32px,900px);border-radius:42px}}
+@keyframes an-sheet{from{transform:translateY(100%)}}
+
+/* Hộp hỏi và báo (components/Dialog.tsx) */
+.an-ask>div{padding:22px 16px 14px;border-radius:28px;background:#fff;color:#0a2342}
 .an-ask h2{font:800 19px/1.3 var(--an-head),sans-serif;letter-spacing:-.03em;text-align:center;text-wrap:balance}
 .an-ask p{margin-top:8px;font-size:15px;line-height:1.5;color:#3a516b;text-align:center;text-wrap:pretty;overflow-wrap:anywhere}
 .an-ask button{display:block;width:100%;min-height:52px;border-radius:18px;font-weight:700;font-size:16px}
 .an-ask .go{margin-top:18px;background:#0a2342;color:#fff}
 .an-ask .go.danger{background:#c8102e}
 .an-ask .no{margin-top:8px;background:#e6f0fa;color:#0a2342}
-@keyframes an-sheet{from{transform:translateY(100%)}}

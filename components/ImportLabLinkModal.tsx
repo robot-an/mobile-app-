@@ -1,5 +1,6 @@
 "use client";
 
+import Sheet from "@/components/Sheet";
 import React, { useState } from "react";
 import { X, Link2, Loader2, AlertTriangle, Sparkles } from "lucide-react";
 import { backendFetch } from "@/lib/backend";
@@ -35,7 +36,7 @@ interface ImportLabLinkModalProps {
 }
 
 export default function ImportLabLinkModal({ onClose, onImported }: ImportLabLinkModalProps) {
-  useStatusShade(true);
+  useStatusShade(true, "#0a2342", 0.6);
   const [link, setLink] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,8 +78,8 @@ export default function ImportLabLinkModal({ onClose, onImported }: ImportLabLin
   };
 
   return (
-    <div className="fixed inset-0 z-[60] bg-black/60 flex items-end justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-3xl p-5 space-y-3.5 animate-slideUp">
+    <Sheet label="Nhập từ phiếu xét nghiệm" onDismiss={() => !loading && onClose()}>
+      <div className="bg-white rounded-3xl p-5 space-y-3.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="p-1.5 rounded-lg bg-blue-50 text-medical-blue">
@@ -136,6 +137,6 @@ export default function ImportLabLinkModal({ onClose, onImported }: ImportLabLin
           )}
         </button>
       </div>
-    </div>
+    </Sheet>
   );
 }

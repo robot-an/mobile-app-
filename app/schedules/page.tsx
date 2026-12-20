@@ -1,5 +1,6 @@
 "use client";
 
+import Sheet from "@/components/Sheet";
 import { ask, notify } from "@/components/Dialog";
 import React, { useState, useEffect } from "react";
 import {
@@ -53,7 +54,7 @@ export default function SchedulesPage() {
   const { isTaken, mark } = useTaken(robotId);
   const [filterType, setFilterType] = useState<string>("ALL");
   const [showAddModal, setShowAddModal] = useState<boolean>(false);
-  useStatusShade(showAddModal);
+  useStatusShade(showAddModal, "#0a2342", 0.6);
 
   // Form state thêm mới
   const [newTitle, setNewTitle] = useState("");
@@ -377,8 +378,8 @@ export default function SchedulesPage() {
 
       {/* Modal Thêm Lịch Nhắc Mới */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-4 animate-fadeIn">
-          <div className="w-full max-w-md bg-white rounded-3xl p-5 shadow-elevated space-y-3.5 animate-slideUp">
+        <Sheet label="Thêm cữ nhắc" onDismiss={() => setShowAddModal(false)}>
+          <div className="bg-white rounded-3xl p-5 shadow-elevated space-y-3.5">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-sm font-bold text-slate-900">
                 Thêm cữ nhắc
@@ -459,7 +460,7 @@ export default function SchedulesPage() {
               </button>
             </form>
           </div>
-        </div>
+        </Sheet>
       )}
     </div>
   );
