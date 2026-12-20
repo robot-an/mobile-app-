@@ -272,6 +272,7 @@ export interface KnowledgeBaseDoc {
 export interface RobotStatus {
   robot_id: string;
   battery: number;
+  charging?: boolean;               // Robot đoán từ điện áp pin, trễ 1-2 phút sau khi cắm / rút; firmware cũ không gửi
   latitude: number;
   longitude: number;
   address?: string;

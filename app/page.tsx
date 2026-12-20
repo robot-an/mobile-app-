@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Battery, ChevronRight, Footprints, MapPin, PhoneCall, Wifi } from "lucide-react";
+import { Battery, BatteryCharging, ChevronRight, Footprints, MapPin, PhoneCall, Wifi } from "lucide-react";
 import {
   AlertLog,
   CareSchedule,
@@ -194,7 +194,11 @@ export default function HomePage() {
           </section>
         ) : (
           <ul className="an-chips">
-            {online && status.battery != null && <li><Battery className="w-4 h-4" /> Pin {status.battery}%</li>}
+            {online && status.battery != null && (
+              status.charging
+                ? <li><BatteryCharging className="w-4 h-4" /> Đang sạc {status.battery}%</li>
+                : <li><Battery className="w-4 h-4" /> Pin {status.battery}%</li>
+            )}
             <li><Wifi className="w-4 h-4" /> {online ? (viaLte(status) ? "Đang dùng 4G" : "WiFi ổn") : "Mất kết nối"}</li>
             {online && <li><Footprints className="w-4 h-4" /> {MOTION_LABEL[status.motion_state || "stationary"] ?? MOTION_LABEL.stationary}</li>}
             {online && <li><MapPin className="w-4 h-4" /> {gpsHasSignal(status, now) ? "Có GPS" : "Chưa có GPS"}</li>}

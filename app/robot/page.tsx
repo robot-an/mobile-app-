@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import {
   AlertTriangle,
+  BatteryCharging,
   BatteryMedium,
   ChevronRight,
   Footprints,
@@ -26,6 +27,8 @@ const HERO: Record<HeroState, { title: string; face: number; tone: string }> = {
   never: { title: "Chưa kết nối", face: 20, tone: "bg-amber-200 text-slate-900" },
   unpaired: { title: "Chưa liên kết robot", face: 16, tone: "bg-white text-slate-900" }
 };
+
+const CHARGING_FACE = 22; // Face::Mood::Charging của firmware
 
 const MOTION_LABEL = {
   stationary: "Đứng yên",
@@ -91,6 +94,7 @@ export default function RobotOverviewPage() {
   const hero = HERO[state];
   const hasAlert = Boolean(status?.sos_alert || status?.fall_detected);
   const showTips = state === "disconnected" || state === "never";
+  const charging = state === "connected" && status?.charging === true; // mất kết nối thì số cũ không còn đúng
 
   return (
     <div className="an-page an-bot select-none">
@@ -99,7 +103,7 @@ export default function RobotOverviewPage() {
           <h2 className="font-head text-xl font-extrabold tracking-tight leading-tight">{hero.title}</h2>
           <p className="text-xs font-medium mt-0.5">{heroDetail(state, status?.last_active, now, viaLte(status))}</p>
         </div>
-        <AnFigure face={hasAlert ? 6 : hero.face} />
+        <AnFigure face={hasAlert ? 6 : charging ? CHARGING_FACE : hero.face} />
       </section>
       <div className="an-botinfo">
 
@@ -133,7 +137,7 @@ export default function RobotOverviewPage() {
             {connection === "connected" ? "Thông số hiện tại" : "Dữ liệu gần nhất"}
           </h3>
           <div className="grid grid-cols-2 gap-3">
-            <Tile icon={BatteryMedium} label="Pin" value={status.battery != null ? `${status.battery}%` : "Chưa có"} level={status.battery} />
+            <Tile icon={charging ? BatteryCharging : BatteryMedium} label={charging ? "Pin, đang sạc" : "Pin"} value={status.battery != null ? `${status.battery}%` : "Chưa có"} level={status.battery} />
             <Tile icon={MapPin} label="GPS" value={gpsText(status, now)} />
             <Tile icon={Footprints} label="Chuyển động" value={MOTION_LABEL[status.motion_state ?? "stationary"] ?? "Chưa rõ"} />
             <Tile icon={Sparkles} label="Chế độ" value={MODE_LABEL[status.mode ?? "companion"] ?? "Chưa rõ"} />
